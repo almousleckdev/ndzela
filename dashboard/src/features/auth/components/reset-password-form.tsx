@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CheckCircle2, KeyRound } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
 import { resetPasswordSchema, type ResetPasswordValues } from "@/features/auth/schemas/auth";
 import { authService } from "@/features/auth/services/auth.service";
+import { NewPasswordFields } from "@/features/auth/components/new-password-fields";
 import { StepHeader } from "@/features/auth/components/step-header";
 
 export function ResetPasswordForm() {
@@ -57,24 +57,11 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
       <StepHeader title="Réinitialiser le mot de passe" description="Choisissez votre nouveau mot de passe." />
-      <FormField
-        label="Nouveau mot de passe"
-        icon={KeyRound}
-        type="password"
-        autoComplete="new-password"
-        placeholder="••••••••"
-        hint="8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial."
-        error={formState.errors.newPassword?.message}
-        {...register("newPassword")}
-      />
-      <FormField
-        label="Confirmer le mot de passe"
-        icon={KeyRound}
-        type="password"
-        autoComplete="new-password"
-        placeholder="••••••••"
-        error={formState.errors.confirmPassword?.message}
-        {...register("confirmPassword")}
+      <NewPasswordFields
+        password={register("newPassword")}
+        confirmation={register("confirmPassword")}
+        passwordError={formState.errors.newPassword?.message}
+        confirmationError={formState.errors.confirmPassword?.message}
       />
       <Button type="submit" size="xl" className="w-full" isLoading={formState.isSubmitting}>
         Réinitialiser <ArrowRight className="ml-2 h-4 w-4" />

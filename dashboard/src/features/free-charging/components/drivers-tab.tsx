@@ -22,7 +22,7 @@ const DONE: Record<"add" | "suspend" | "resume" | "revoke", string> = {
   add: "Chauffeur ajouté au programme.",
   suspend: "Accord suspendu.",
   resume: "Accord repris.",
-  revoke: "Chauffeur retiré. L'historique est conservé.",
+  revoke: "Chauffeur retiré. L'historique est conservé. Une recharge déjà en cours continue : arrêtez-la depuis les sessions si elle doit s'arrêter maintenant.",
 };
 
 const MEMBERSHIPS = [

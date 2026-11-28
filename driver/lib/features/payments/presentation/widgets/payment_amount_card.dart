@@ -52,6 +52,7 @@ class PaymentAmountCard extends StatelessWidget {
   }
 
   String _note() {
+    if (arrears.unlocksFreeCharge) return ArrearsSummary.unlockMessage;
     if (arrears.options.isEmpty) {
       return 'Le paiement couvre la totalité de vos loyers à régler.';
     }

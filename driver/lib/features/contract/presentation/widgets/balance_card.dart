@@ -81,6 +81,13 @@ class BalanceCard extends StatelessWidget {
                       : 'Aucun loyer en retard. Merci !'),
             style: AppTextStyles.label.copyWith(color: onBrand),
           ),
+          if (arrears.unlocksFreeCharge) ...[
+            const SizedBox(height: 6),
+            Text(
+              ArrearsSummary.unlockMessage,
+              style: AppTextStyles.label.copyWith(color: Colors.white),
+            ),
+          ],
           if (toPay) ...[
             const SizedBox(height: 10),
             AppButton(

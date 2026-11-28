@@ -2,11 +2,11 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, KeyRound } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
 import { CodeInput } from "@/components/ui/code-input";
 import { resetPasswordWithCodeSchema, type ResetPasswordWithCodeValues } from "@/features/auth/schemas/auth";
+import { NewPasswordFields } from "@/features/auth/components/new-password-fields";
 import { StepHeader } from "@/features/auth/components/step-header";
 
 interface ForgotPasswordCodeStepProps {
@@ -25,24 +25,11 @@ export function ForgotPasswordCodeStep({ onSubmit, onBack }: ForgotPasswordCodeS
         description="Si cette adresse est associée à un compte, un code à 6 chiffres a été envoyé par email."
       />
       <CodeInput autoFocus error={formState.errors.code?.message} {...register("code")} />
-      <FormField
-        label="Nouveau mot de passe"
-        icon={KeyRound}
-        type="password"
-        autoComplete="new-password"
-        placeholder="••••••••"
-        hint="8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial."
-        error={formState.errors.newPassword?.message}
-        {...register("newPassword")}
-      />
-      <FormField
-        label="Confirmer le mot de passe"
-        icon={KeyRound}
-        type="password"
-        autoComplete="new-password"
-        placeholder="••••••••"
-        error={formState.errors.confirmPassword?.message}
-        {...register("confirmPassword")}
+      <NewPasswordFields
+        password={register("newPassword")}
+        confirmation={register("confirmPassword")}
+        passwordError={formState.errors.newPassword?.message}
+        confirmationError={formState.errors.confirmPassword?.message}
       />
       <Button type="submit" size="xl" className="w-full" isLoading={formState.isSubmitting}>
         Réinitialiser <ArrowRight className="ml-2 h-4 w-4" />

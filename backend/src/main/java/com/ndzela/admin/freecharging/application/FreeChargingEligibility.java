@@ -11,6 +11,8 @@ import com.ndzela.admin.freecharging.domain.EligibilityReason;
 import com.ndzela.admin.freecharging.domain.FreeChargingAgreement;
 import com.ndzela.admin.freecharging.domain.FreeChargingWindow;
 import com.ndzela.admin.payment.application.AccountService;
+import com.ndzela.admin.payment.application.OpenRent;
+import com.ndzela.admin.payment.application.model.AccountState;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -70,11 +72,27 @@ public class FreeChargingEligibility {
         if (!window.contains(now, zone)) {
             return EligibilityReason.OUTSIDE_WINDOW;
         }
-        return unpaidDays(driver, now) > 0 ? EligibilityReason.UNPAID_DAYS : null;
+        return rentRefusal(driver, now, today);
+    }
+
+    // A late day refuses first; otherwise yesterday's rent must be paid even before it is late (ADR-0050)
+    private EligibilityReason rentRefusal(DriverRef driver, Instant now, LocalDate today) {
+        Optional<AccountState> state = stateOf(driver, now);
+        if (state.isEmpty()) {
+            return EligibilityReason.NO_ACTIVE_CONTRACT;
+        }
+        if (state.get().unpaid() > 0) {
+            return EligibilityReason.UNPAID_DAYS;
+        }
+        return OpenRent.ofEarlierDays(state.get(), today).isEmpty() ? null : EligibilityReason.RENT_TO_PAY;
     }
 
     public int unpaidDays(DriverRef driver, Instant now) {
+        return stateOf(driver, now).map(AccountState::unpaid).orElse(0);
+    }
+
+    private Optional<AccountState> stateOf(DriverRef driver, Instant now) {
         ContractResponse contract = contracts.activeOf(List.of(driver.id())).get(driver.id());
-        return contract == null ? 0 : accounts.state(driver.countryId(), contract, now).unpaid();
+        return Optional.ofNullable(contract).map(active -> accounts.state(driver.countryId(), active, now));
     }
 }

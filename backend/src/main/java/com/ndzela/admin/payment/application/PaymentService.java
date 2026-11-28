@@ -58,10 +58,17 @@ public class PaymentService {
     // Rent is paid with a mobile-money operator of the caller's country
     @Transactional
     public PaymentResult record(RecordPaymentRequest request, String recordedBy) {
-        DriverRef driver = driverArrears.lock(request.driverId());
+        driverArrears.lock(request.driverId());
         if (operators.listActive().stream().noneMatch(operator -> operator.code().equals(request.method().name()))) {
             throw new BusinessRuleViolationException("PAYMENT_METHOD_NOT_ALLOWED", "Rent is paid with one of the mobile-money operators of the country.");
         }
+        return recordCollected(request, recordedBy);
+    }
+
+    // Money already collected is recorded whatever staff changed since, such as switching its operator off
+    @Transactional
+    public PaymentResult recordCollected(RecordPaymentRequest request, String recordedBy) {
+        DriverRef driver = driverArrears.lock(request.driverId());
         var existing = ledger.findByRequestId(request.requestId());
         if (existing.isPresent()) {
             return result(existing.get(), driver, activeContract(driver));
@@ -99,14 +106,14 @@ public class PaymentService {
                 .businessDay(day.day()).kind(day.kind()).amount(day.amount()).paidOnTime(day.onTime()).build()));
     }
 
-    // The days staff chose, as the receipt and the history show them
-    // Whether every chosen day can still be paid (staff may have paid one meanwhile); never throws
+    // Whether the money received is exactly the cost of the chosen days, all still payable (staff may have paid one meanwhile).
+    // Chosen days are recorded at their full cost, so any other amount is recorded oldest first instead. Never throws.
     @Transactional(readOnly = true)
-    public boolean daysStillPayable(UUID driverId, List<LocalDate> days) {
+    public boolean paysInFull(UUID driverId, List<LocalDate> days, BigDecimal paid) {
         try {
             DriverRef driver = driverArrears.get(driverId);
-            ChosenDays.pick(accounts.state(driver.countryId(), activeContract(driver), Instant.now()), days);
-            return true;
+            return ChosenDays.pick(accounts.state(driver.countryId(), activeContract(driver), Instant.now()), days).stream()
+                    .map(PayableDay::total).reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(paid) == 0;
         } catch (BusinessRuleViolationException e) {
             return false;
         }

@@ -100,4 +100,17 @@ class AllowedDaysTest extends AbstractDriverPayingTest {
 
         asDriver("/api/v1/driver/account", token).andExpect(jsonPath("$.options[0].amount").value(23000)).andExpect(jsonPath("$.options[1].amount").value(46000));
     }
+
+    @Test
+    void whenPvitConfirmsLessThanTheChosenDaysOnlyTheMoneyReceivedIsRecorded() throws Exception {
+        withLateDays(4);
+        List<String> late = lateDays();
+        allow(List.of(late.get(1), late.get(3)), admin).andExpect(status().isOk());
+        start("2").andExpect(status().isAccepted());
+
+        pvitConfirms(RENT);
+
+        assertThat(jdbc.queryForObject("select sum(amount) from ledger_entries where entry_type = 'PAYMENT'", java.math.BigDecimal.class)).isEqualByComparingTo(RENT);
+        assertThat(jdbc.queryForObject("select count(*) from ledger_entry_days", Integer.class)).isEqualTo(1);
+    }
 }

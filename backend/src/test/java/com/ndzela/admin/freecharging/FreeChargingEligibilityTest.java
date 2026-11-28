@@ -203,11 +203,11 @@ class FreeChargingEligibilityTest extends AbstractFreeChargingTest {
     }
 
     @Test
-    void aDriverWithoutAnActiveContractHasNoUnpaidDays() {
+    void aDriverWithoutAnyContractNeverChargesFree() {
         validAgreement();
         jdbc.update("delete from contracts where driver_id = ?", linkedDriver);
 
-        assertEquals(EligibilityReason.ELIGIBLE, check(linkedDriver, SUNDAY_NOON).reason());
+        assertEquals(EligibilityReason.NO_ACTIVE_CONTRACT, check(linkedDriver, SUNDAY_NOON).reason());
     }
 
     @Test

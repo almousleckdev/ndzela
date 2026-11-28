@@ -46,6 +46,28 @@ public final class PaymentSelection {
         return options;
     }
 
+    // Added after the late-day rule, as one more choice: everything late plus the open days.
+    // Not offered when staff limited the driver to days that leave late rent unpaid.
+    public static List<PaymentOption> withOpenRent(List<PaymentOption> options, AccountState state, List<AccountCharge> open) {
+        PaymentOption late = options.isEmpty() ? null : options.get(options.size() - 1);
+        if (open.isEmpty() || !coversEveryLateDay(late, state)) {
+            return options;
+        }
+        int days = (late == null ? 0 : late.days()) + open.size();
+        BigDecimal amount = sumOf(state.unpaidCharges()).add(sumOf(open)).subtract(state.credit()).max(BigDecimal.ZERO);
+        List<PaymentOption> all = new ArrayList<>(options);
+        all.add(new PaymentOption(days, amount));
+        return all;
+    }
+
+    private static boolean coversEveryLateDay(PaymentOption late, AccountState state) {
+        return late == null || late.chosen().isEmpty() || state.unpaidCharges().stream().allMatch(charge -> late.chosen().contains(charge.day()));
+    }
+
+    private static BigDecimal sumOf(List<AccountCharge> charges) {
+        return charges.stream().map(AccountCharge::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     // When the oldest late day fell due
     public static java.time.Instant settleBy(AccountState state) {
         return state.unpaidCharges().stream().map(AccountCharge::due).min(java.util.Comparator.naturalOrder()).orElse(null);

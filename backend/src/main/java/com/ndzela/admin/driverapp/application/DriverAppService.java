@@ -117,7 +117,7 @@ public class DriverAppService {
         return new DriverAccountResponse(lateDays, account.overdueAmount().setScale(0, RoundingMode.HALF_UP), driver.getCountry().getCurrencyCode(), props.driverApp().locks(lateDays),
                 driver.getStatus() == com.ndzela.admin.driver.domain.DriverStatus.SUSPENDED, account.weekClosesAt(), account.weekSettled(),
                 payable.settleBy() == null ? null : payable.settleBy().atOffset(java.time.ZoneOffset.UTC), payable.options(),
-                accounts.weekHistory(driverId, HISTORY_WEEKS).stream().map(DriverDayResponse::from).toList());
+                accounts.weekHistory(driverId, HISTORY_WEEKS).stream().map(DriverDayResponse::from).toList(), payable.unlocksFreeCharge());
     }
 
     private ContractResponse activeContract(UUID driverId) {

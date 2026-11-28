@@ -8,7 +8,9 @@ export type EligibilityReason =
   | "AGREEMENT_ENDED"
   | "OUTSIDE_WINDOW"
   | "UNPAID_DAYS"
+  | "RENT_TO_PAY"
   | "DRIVER_SUSPENDED"
+  | "NO_ACTIVE_CONTRACT"
   | "NOT_LINKED";
 
 export type Membership = "ALL" | "IN_PROGRAM" | "NOT_IN_PROGRAM";

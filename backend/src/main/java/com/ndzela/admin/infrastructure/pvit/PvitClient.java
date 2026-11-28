@@ -8,16 +8,21 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.math.BigDecimal;
+import java.util.Set;
 import java.util.function.Function;
 
 // Talks to PVit (API version 2)
 @Slf4j
 public class PvitClient {
+    // The answers that say PVit did not take the request; any other failure may come after it did
+    private static final Set<Integer> TURNED_DOWN = Set.of(400, 401, 403, 404, 422, 429);
+
     private final RestClient client;
     private final PvitSecretProvider secrets;
     private final PvitProperties props;
@@ -51,7 +56,7 @@ public class PvitClient {
                 .contentType(MediaType.APPLICATION_JSON).body(body.toString()).retrieve().body(String.class));
         PvitStatus status = PvitStatus.from(json.path("status").asString(null));
         if (status == PvitStatus.FAILED) {
-            throw new PvitException("PVit refused the payment: " + json.path("message").asString("no reason given"));
+            throw PvitException.nothingCharged("PVit refused the payment: " + json.path("message").asString("no reason given"));
         }
         return new PvitPaymentStarted(json.path("reference_id").asString(null), status, json.path("message").asString(null));
     }
@@ -101,6 +106,8 @@ public class PvitClient {
             throw failure(e);
         } catch (RestClientException e) {
             throw new PvitException("PVit could not be reached.", e);
+        } catch (JacksonException e) {
+            throw unreadable(e);
         }
     }
 
@@ -111,7 +118,13 @@ public class PvitClient {
             throw failure(e);
         } catch (RestClientException e) {
             throw new PvitException("PVit could not be reached.", e);
+        } catch (JacksonException e) {
+            throw unreadable(e);
         }
+    }
+
+    private static PvitException unreadable(JacksonException e) {
+        return new PvitException("PVit sent an answer that cannot be read.", e);
     }
 
     private static boolean isRejectedKey(HttpStatusCode status) {
@@ -119,7 +132,9 @@ public class PvitClient {
     }
 
     private static PvitException failure(RestClientResponseException e) {
-        return new PvitException("PVit answered " + e.getStatusCode().value() + reasonOf(e), e, e.getStatusCode().value() == 404);
+        int status = e.getStatusCode().value();
+        String message = "PVit answered " + status + reasonOf(e);
+        return TURNED_DOWN.contains(status) ? PvitException.nothingCharged(message, e, status == 404) : new PvitException(message, e, false);
     }
 
     private static String reasonOf(RestClientResponseException e) {

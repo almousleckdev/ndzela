@@ -8,6 +8,8 @@ public enum EligibilityReason {
     AGREEMENT_ENDED,
     OUTSIDE_WINDOW,
     UNPAID_DAYS,
+    RENT_TO_PAY,
     DRIVER_SUSPENDED,
+    NO_ACTIVE_CONTRACT,
     NOT_LINKED
 }

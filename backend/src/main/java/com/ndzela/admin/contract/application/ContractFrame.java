@@ -12,6 +12,7 @@ import com.lowagie.text.pdf.ColumnText;
 import com.lowagie.text.pdf.PdfContentByte;
 import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
+import org.slf4j.LoggerFactory;
 
 import static com.ndzela.admin.contract.application.ContractStyle.BOLD;
 import static com.ndzela.admin.contract.application.ContractStyle.SMALL;
@@ -56,6 +57,7 @@ final class ContractFrame extends PdfPageEventHelper {
             logo.scaleToFit(46, 46);
             cb.addImage(logo, logo.getScaledWidth(), 0, 0, logo.getScaledHeight(), middle - logo.getScaledWidth() / 2, top - 40 + (46 - logo.getScaledHeight()) / 2 + 5);
         } catch (Exception e) {
+            LoggerFactory.getLogger(ContractFrame.class).warn("A contract was drawn without its logo: the image cannot be read", e);
         }
     }
 }

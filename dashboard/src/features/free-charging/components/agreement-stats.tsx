@@ -7,7 +7,7 @@ export function AgreementStats({ items }: { items: Agreement[] }) {
     <KpiBand items={[
       { label: "Dans le programme", value: active.length },
       { label: "Éligibles maintenant", value: active.filter((agreement) => agreement.eligibility === "ELIGIBLE").length },
-      { label: "À régulariser", value: active.filter((agreement) => agreement.eligibility === "UNPAID_DAYS").length },
+      { label: "À régulariser", value: active.filter((agreement) => agreement.eligibility === "UNPAID_DAYS" || agreement.eligibility === "RENT_TO_PAY").length },
     ]} />
   );
 }

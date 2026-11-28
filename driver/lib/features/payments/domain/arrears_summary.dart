@@ -9,6 +9,7 @@ class ArrearsSummary {
     this.suspended = false,
     this.options = const [],
     this.settleBy,
+    this.unlocksFreeCharge = false,
   });
 
   final int unpaidDays;
@@ -25,6 +26,12 @@ class ArrearsSummary {
 
   // When the oldest rent day still to settle is due: noon of the next day
   final DateTime? settleBy;
+
+  // Paying everything offered lets a gratuité driver charge free today
+  final bool unlocksFreeCharge;
+
+  static const unlockMessage =
+      'Réglez tout, loyer d’hier compris, pour débloquer votre charge gratuite.';
 
   bool get isLate => unpaidDays > 0;
 

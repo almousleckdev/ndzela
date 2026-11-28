@@ -3,7 +3,8 @@ import { reasonLabel } from "@/features/charging/lib/stop-reason";
 
 describe("reasonLabel", () => {
   it("labels the end of the free window", () => {
-    expect(reasonLabel("FREE_WINDOW_ENDED")).toBe("Fin du créneau gratuit (22h)");
+    expect(reasonLabel("FREE_WINDOW_ENDED")).toBe("Fin du créneau gratuit");
+    expect(reasonLabel("FREE_GRANT_COMPLETE")).toBe("Recharge accordée terminée");
   });
 
   it("keeps the existing labels and fallbacks", () => {

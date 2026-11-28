@@ -47,15 +47,24 @@ public class PaymentIntentService {
         String phone = ProviderPhone.forProvider(country.getPhoneCode(), rawPhone);
         PaymentDue due = dueOf(driverId, days);
         PaymentIntent intent = store.createPending(driverId, due.contractId(), operatorCode, phone, due.toCollect(), country.getCurrencyCode(), due.days(), due.chosen());
+        send(intent, new PvitPaymentRequest(intent.getReference(), intent.getAmount(), operatorCode, phone, "Loyer " + CountryBrand.ofCountry(country.getCode()).name()));
+        return store.find(intent.getId()).orElseThrow();
+    }
+
+    // An unknown outcome leaves the attempt pending: the callback or the recheck job asks PVit what happened (ADR-0014)
+    private void send(PaymentIntent intent, PvitPaymentRequest request) {
         try {
-            PvitPaymentStarted started = pvit.startPayment(new PvitPaymentRequest(intent.getReference(), intent.getAmount(), operatorCode, phone, "Loyer " + CountryBrand.ofCountry(country.getCode()).name()));
+            PvitPaymentStarted started = pvit.startPayment(request);
             store.markStarted(intent.getId(), started.providerReference());
         } catch (PvitException e) {
+            if (!e.isNothingCharged()) {
+                log.warn("Payment {} may have reached PVit, left pending: {}", intent.getReference(), e.getMessage());
+                return;
+            }
             log.warn("PVit refused or could not start payment {}: {}", intent.getReference(), e.getMessage());
             store.markFailed(intent.getId(), "The payment could not be started.");
             throw new ProviderUnavailableException("The payment service is not available right now. Try again in a moment.");
         }
-        return store.find(intent.getId()).orElseThrow();
     }
 
     // What paying would cost

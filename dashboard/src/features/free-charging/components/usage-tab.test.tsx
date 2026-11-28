@@ -21,7 +21,7 @@ describe("UsageTab", () => {
     usage.mockResolvedValue({ items: [{ sessionId: "s2", driverId: "d1", driverName: "Awa Nze", startedAt: "2026-11-15T13:00:00Z", energyKwh: 3, stopReason: "FREE_WINDOW_ENDED" }], page: 0, size: 20, total: 1 });
     render(<UsageTab />);
 
-    expect(await screen.findByText("Fin du créneau gratuit (22h)")).toBeInTheDocument();
+    expect(await screen.findByText("Fin du créneau gratuit")).toBeInTheDocument();
   });
 
   it("shows the empty state", async () => {

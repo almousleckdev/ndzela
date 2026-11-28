@@ -11,6 +11,7 @@ class ArrearsDto {
     required this.suspended,
     this.options = const [],
     this.settleBy,
+    this.unlocksFreeCharge = false,
   });
 
   factory ArrearsDto.fromJson(Map<String, dynamic> json) => ArrearsDto(
@@ -24,6 +25,7 @@ class ArrearsDto {
         PaymentOptionDto.fromJson(item as Map<String, dynamic>),
     ],
     settleBy: json['settleBy'] as String?,
+    unlocksFreeCharge: json['unlocksFreeCharge'] as bool? ?? false,
   );
 
   final int unpaidDays;
@@ -33,6 +35,7 @@ class ArrearsDto {
   final bool suspended;
   final List<PaymentOptionDto> options;
   final String? settleBy;
+  final bool unlocksFreeCharge;
 
   ArrearsSummary toDomain() => ArrearsSummary(
     unpaidDays: unpaidDays,
@@ -41,5 +44,6 @@ class ArrearsDto {
     suspended: suspended,
     options: [for (final option in options) option.toDomain(currency)],
     settleBy: settleBy == null ? null : DateTime.parse(settleBy!).toLocal(),
+    unlocksFreeCharge: unlocksFreeCharge,
   );
 }

@@ -57,7 +57,7 @@ public class PvitSecretProvider {
             JsonNode json = mapper.readTree(body);
             String renewed = json.path("secret").asString(null);
             if (renewed == null || renewed.isBlank()) {
-                throw new PvitException("PVit returned no secret key.");
+                throw PvitException.nothingCharged("PVit returned no secret key.");
             }
             long seconds = json.path("expires_in").asLong(3600);
             Key key = new Key(renewed, Instant.now().plusSeconds(seconds).minus(RENEW_MARGIN));
@@ -66,7 +66,7 @@ public class PvitSecretProvider {
             return key;
         } catch (RestClientException e) {
             keys.remove(account);
-            throw new PvitException("Could not renew the PVit secret key.", e);
+            throw PvitException.nothingCharged("Could not renew the PVit secret key.", e, false);
         }
     }
 }

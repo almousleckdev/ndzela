@@ -77,14 +77,36 @@ class DriverPaymentStartTest extends AbstractPvitFlowTest {
     }
 
     @Test
-    void whenPvitCannotStartItTheAttemptIsClosedAndTheDriverCanTryAgain() throws Exception {
-        doThrow(new PvitException("down")).when(pvit).startPayment(any());
+    void whenPvitTurnsItDownTheAttemptIsClosedAndTheDriverCanTryAgain() throws Exception {
+        doThrow(PvitException.nothingCharged("PVit answered 400.")).when(pvit).startPayment(any());
         start("AIRTEL_MONEY", "074111111").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("PAYMENT_PROVIDER_UNAVAILABLE"));
         assertEquals("FAILED", intentStatus());
 
         doReturn(new PvitPaymentStarted("PAY2", PvitStatus.PENDING, "ok")).when(pvit).startPayment(any());
         start("AIRTEL_MONEY", "074111111").andExpect(status().isAccepted());
         assertEquals(2, rows("select count(*) from payment_intents"));
+    }
+
+    @Test
+    void aPaymentPvitDidNotAnswerStaysPendingAndIsRecordedWhenTheDriverApproves() throws Exception {
+        doThrow(new PvitException("PVit could not be reached.", new java.net.http.HttpTimeoutException("timed out"))).when(pvit).startPayment(any());
+
+        start("AIRTEL_MONEY", "074111111").andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING"));
+        pvitSays(PvitStatus.SUCCESS, amount(), "5.25");
+        callback(reference(), "PAY9", 200).andExpect(status().isOk());
+
+        assertEquals("SUCCESS", intentStatus());
+        assertEquals(1, rows("select count(*) from ledger_entries where entry_type = 'PAYMENT'"));
+    }
+
+    @Test
+    void aPaymentWithAnUnknownOutcomeCannotBeStartedTwice() throws Exception {
+        doThrow(new PvitException("PVit answered 504.")).when(pvit).startPayment(any());
+        start("AIRTEL_MONEY", "074111111").andExpect(status().isAccepted());
+
+        start("AIRTEL_MONEY", "074111111").andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PAYMENT_IN_PROGRESS"));
+
+        verify(pvit, times(1)).startPayment(any());
     }
 
     @Test

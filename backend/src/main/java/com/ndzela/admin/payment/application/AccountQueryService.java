@@ -1,5 +1,7 @@
 package com.ndzela.admin.payment.application;
 
+import com.ndzela.admin.payment.application.model.AccountCharge;
+import com.ndzela.admin.payment.application.model.PaymentOption;
 import com.ndzela.admin.common.web.dto.PageResponse;
 import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.application.ContractService;
@@ -59,6 +61,7 @@ public class AccountQueryService {
     private final PaymentQueryService history;
     private final PaymentPeriod period;
     private final AllowedDaysService allowedDays;
+    private final OpenRentRule openRentRule;
 
     @Transactional(readOnly = true)
     public PageResponse<AccountRow> accounts(String filter, String q, LocalDate lateFrom, LocalDate lateTo, LocalDate paidFrom, LocalDate paidTo,
@@ -135,13 +138,26 @@ public class AccountQueryService {
 
     @Transactional(readOnly = true)
     public PayableDays payable(UUID driverId) {
+        return payable(driverId, Instant.now());
+    }
+
+    @Transactional(readOnly = true)
+    public PayableDays payable(UUID driverId, Instant now) {
         DriverRef driver = driverArrears.get(driverId);
         ContractResponse contract = contractService.activeOf(List.of(driverId)).get(driverId);
         if (contract == null) {
-            return new PayableDays(null, List.of(), null);
+            return new PayableDays(null, List.of(), null, false);
         }
-        AccountState state = accounts.state(driver.countryId(), contract, Instant.now());
-        return new PayableDays(contract.id(), PaymentSelection.options(state, allowedDays.of(driverId)), PaymentSelection.settleBy(state));
+        AccountState state = accounts.state(driver.countryId(), contract, now);
+        List<AccountCharge> open = openRentRule.applies(driverId, now) ? OpenRent.ofEarlierDays(state, LocalDate.ofInstant(now, accounts.zoneOf(driver.countryId()))) : List.of();
+        List<PaymentOption> late = PaymentSelection.options(state, allowedDays.of(driverId));
+        List<PaymentOption> options = PaymentSelection.withOpenRent(late, state, open);
+        boolean offered = options.size() > late.size();
+        Instant settleBy = PaymentSelection.settleBy(state);
+        if (settleBy == null && offered) {
+            settleBy = open.get(0).due();
+        }
+        return new PayableDays(contract.id(), options, settleBy, offered);
     }
 
     @Transactional(readOnly = true)

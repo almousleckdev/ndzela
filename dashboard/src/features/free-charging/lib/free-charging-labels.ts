@@ -8,7 +8,9 @@ export const ELIGIBILITY_LABELS: Record<EligibilityReason, string> = {
   AGREEMENT_ENDED: "Accord terminé",
   OUTSIDE_WINDOW: "Hors créneau",
   UNPAID_DAYS: "Jours impayés",
+  RENT_TO_PAY: "Loyer d’hier à payer",
   DRIVER_SUSPENDED: "Chauffeur suspendu",
+  NO_ACTIVE_CONTRACT: "Aucun contrat actif",
   NOT_LINKED: "Compte Zella non lié",
 };
 

@@ -117,4 +117,17 @@ class PaymentRecheckTest extends AbstractPvitFlowTest {
 
         assertEquals("PENDING", intentStatus());
     }
+
+    @Test
+    void moneyPvitCollectedIsRecordedEvenWhenTheOperatorWasSwitchedOffMeanwhile() throws Exception {
+        startOk();
+        jdbc.update("update payment_operators set active = false where code = 'AIRTEL_MONEY'");
+        pvitSays(PvitStatus.SUCCESS, amount(), null);
+
+        callback(reference(), "PAY1", 200).andExpect(status().isOk());
+
+        assertEquals("SUCCESS", intentStatus());
+        assertEquals(1, rows("select count(*) from ledger_entries where entry_type = 'PAYMENT'"));
+        jdbc.update("update payment_operators set active = true where code = 'AIRTEL_MONEY'");
+    }
 }
