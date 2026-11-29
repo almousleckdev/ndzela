@@ -26,6 +26,7 @@ export interface Agreement {
   eligibility: EligibilityReason;
   unpaidDays: number;
   lastFreeUse: string | null;
+  freeUses?: number;
   phone?: string | null;
   email?: string | null;
   fleetNumber?: string | null;
@@ -36,6 +37,16 @@ export interface AgreementInput {
   startsOn: string;
   endsOn: string | null;
   conditions: string | null;
+}
+
+export interface FreeHistory {
+  driverId: string;
+  driverName: string;
+  total: number;
+  totalEnergyKwh: number;
+  firstUsedAt: string | null;
+  lastUsedAt: string | null;
+  items: FreeChargingUse[];
 }
 
 export interface FreeChargingUse {

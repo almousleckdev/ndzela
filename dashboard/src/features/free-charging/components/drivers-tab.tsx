@@ -15,6 +15,7 @@ import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { AgreementEditDialog } from "@/features/free-charging/components/agreement-edit-dialog";
 import { AgreementStats } from "@/features/free-charging/components/agreement-stats";
 import { driverColumns, type DriverAction } from "@/features/free-charging/components/driver-columns";
+import { FreeHistoryDialog } from "@/features/free-charging/components/free-history-dialog";
 import { freeChargingService } from "@/features/free-charging/services/free-charging.service";
 import type { Agreement, AgreementInput, DriverOption, Membership } from "@/features/free-charging/types";
 
@@ -43,6 +44,7 @@ export function DriversTab() {
   const agreements = useAsync(freeChargingService.list, []);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Agreement | null>(null);
+  const [detailsOf, setDetailsOf] = useState<DriverOption | null>(null);
   const reload = () => { drivers.reload(); agreements.reload(); };
 
   const run = async (kind: keyof typeof DONE, driver: DriverOption) => {
@@ -65,7 +67,7 @@ export function DriversTab() {
     if (action === "edit") setEditing(byId.get(driver.agreementId ?? "") ?? null);
     else void run(action, driver);
   };
-  const columns = useMemo(() => driverColumns({ canManage, agreements: byId, busy, onAction }), [canManage, byId, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const columns = useMemo(() => driverColumns({ canManage, agreements: byId, busy, onAction, onDetails: setDetailsOf }), [canManage, byId, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveEdit = async (input: AgreementInput) => {
     if (!editing) return;
@@ -89,6 +91,7 @@ export function DriversTab() {
           server={{ total: drivers.data?.total ?? 0, page: query.page, size: query.size, onPageChange: query.setPage, onSizeChange: query.setSize, sorting: query.sorting, onSortingChange: query.setSorting }}
           empty={<EmptyState title="Aucun chauffeur actif" description="Aucun chauffeur actif ne correspond à cette recherche." />} />
         {editing && <AgreementEditDialog agreement={editing} onClose={() => setEditing(null)} onSubmit={saveEdit} />}
+        {detailsOf && <FreeHistoryDialog driverId={detailsOf.driverId} driverName={detailsOf.fullName} onClose={() => setDetailsOf(null)} />}
       </Panel>
     </div>
   );

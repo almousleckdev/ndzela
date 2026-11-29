@@ -63,4 +63,47 @@ class FreeSundayUsageTest extends AbstractFreeChargingTest {
 
         send(get("/api/v1/free-charging/agreements"), viewer).andExpect(jsonPath("$[0].lastFreeUse").value(startsWith("2026-11-15T13:00:00")));
     }
+
+    private static String history(UUID driver) {
+        return "/api/v1/free-charging/drivers/" + driver + "/history";
+    }
+
+    @Test
+    void aDriversHistoryCountsEveryFreeChargeAndListsThemNewestFirst() throws Exception {
+        freeSession("GA", "1", linkedDriver, "2026-11-08T13:00:00Z", 2000, "Local", "FREE_SUNDAY");
+        freeSession("GA", "2", linkedDriver, "2026-11-15T13:00:00Z", 3500, "FREE_WINDOW_ENDED", "FREE_SUNDAY");
+        freeSession("GA", "3", linkedDriver, "2026-11-16T13:00:00Z", 9000, null, "NDZELA_STAFF");
+
+        send(get(history(linkedDriver)), viewer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.driverId").value(linkedDriver.toString())).andExpect(jsonPath("$.driverName").isNotEmpty())
+                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.totalEnergyKwh").value(5.5))
+                .andExpect(jsonPath("$.firstUsedAt").value(startsWith("2026-11-08T13:00:00")))
+                .andExpect(jsonPath("$.lastUsedAt").value(startsWith("2026-11-15T13:00:00")))
+                .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].energyKwh").value(3.5))
+                .andExpect(jsonPath("$.items[1].stopReason").value("Local"));
+    }
+
+    @Test
+    void aDriverWhoNeverChargedFreeHasAnEmptyHistory() throws Exception {
+        send(get(history(unlinkedDriver)), viewer).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.totalEnergyKwh").value(0)).andExpect(jsonPath("$.lastUsedAt").doesNotExist())
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void anotherCountrysDriverHistoryCannotBeRead() throws Exception {
+        freeSession("ML", "9", maliDriver, "2026-11-15T13:00:00Z", 5000, null, "FREE_SUNDAY");
+
+        send(get(history(maliDriver)), viewer).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theAgreementListCountsTheDriversFreeCharges() throws Exception {
+        postJson("/api/v1/free-charging/agreements", "{\"driverId\":\"" + linkedDriver + "\",\"startsOn\":\"2026-01-01\"}", admin).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.freeUses").value(0));
+        freeSession("GA", "1", linkedDriver, "2026-11-08T13:00:00Z", 2000, null, "FREE_SUNDAY");
+        freeSession("GA", "2", linkedDriver, "2026-11-15T13:00:00Z", 3000, null, "FREE_SUNDAY");
+
+        send(get("/api/v1/free-charging/agreements"), viewer).andExpect(jsonPath("$[0].freeUses").value(2));
+    }
 }

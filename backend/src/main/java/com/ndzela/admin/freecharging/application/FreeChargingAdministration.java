@@ -104,6 +104,12 @@ public class FreeChargingAdministration {
         return PageResponse.from(found, use -> use);
     }
 
+    @Transactional(readOnly = true)
+    public FreeChargingHistory history(UUID driverId) {
+        DriverRef driver = drivers.get(driverId);
+        return FreeChargingHistory.of(driver.id(), driver.fullName(), usage.usesOf(driver.id()));
+    }
+
     private AgreementView view(FreeChargingAgreement agreement) {
         return views(List.of(agreement)).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("Driver not found."));
     }
@@ -112,14 +118,15 @@ public class FreeChargingAdministration {
         Instant now = Instant.now();
         List<UUID> driverIds = found.stream().map(FreeChargingAgreement::getDriverId).distinct().toList();
         Map<UUID, DriverRef> people = drivers.refs(driverIds);
-        Map<UUID, Instant> lastUses = usage.lastUseOf(driverIds);
+        Map<UUID, FreeUseSummary> freeUses = usage.summariesOf(driverIds);
         Map<UUID, HeldCar> cars = finder.carsOf(driverIds);
         return found.stream().filter(agreement -> known(people, agreement)).map(agreement -> {
             DriverRef driver = people.get(agreement.getDriverId());
             HeldCar car = cars.get(driver.id());
             return new AgreementView(agreement.getId(), agreement.getDriverId(), driver.fullName(), agreement.getStartsOn(), agreement.getEndsOn(),
-                    agreement.getStatus(), agreement.getConditions(), reasonOf(driver, now), eligibility.unpaidDays(driver, now), lastUses.get(driver.id()),
-                    driver.phone(), driver.email(), car == null ? null : car.fleetNumber(), car == null ? null : car.plate());
+                    agreement.getStatus(), agreement.getConditions(), reasonOf(driver, now), eligibility.unpaidDays(driver, now), freeUses.getOrDefault(driver.id(), FreeUseSummary.NONE).lastUsedAt(),
+                    driver.phone(), driver.email(), car == null ? null : car.fleetNumber(), car == null ? null : car.plate(),
+                    freeUses.getOrDefault(driver.id(), FreeUseSummary.NONE).count());
         }).toList();
     }
 

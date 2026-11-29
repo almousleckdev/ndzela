@@ -7,6 +7,7 @@ import com.ndzela.admin.freecharging.api.dto.WindowRequest;
 import com.ndzela.admin.freecharging.application.AgreementView;
 import com.ndzela.admin.freecharging.application.DriverOption;
 import com.ndzela.admin.freecharging.application.FreeChargingAdministration;
+import com.ndzela.admin.freecharging.application.FreeChargingHistory;
 import com.ndzela.admin.freecharging.application.FreeChargingUse;
 import com.ndzela.admin.freecharging.application.WindowView;
 
@@ -69,6 +70,12 @@ public class FreeChargingController {
                                               @RequestParam(defaultValue = "false") boolean activeOnly,
                                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
         return administration.drivers(q, membership, activeOnly, page, size);
+    }
+
+    @GetMapping("/drivers/{driverId}/history")
+    @PreAuthorize("hasAuthority('free_charging:read')")
+    public FreeChargingHistory history(@PathVariable UUID driverId) {
+        return administration.history(driverId);
     }
 
     @GetMapping("/window")

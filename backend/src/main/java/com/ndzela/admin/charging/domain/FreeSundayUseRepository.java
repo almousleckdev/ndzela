@@ -16,12 +16,19 @@ public interface FreeSundayUseRepository extends Repository<SessionPayment, UUID
             countQuery = "select count(s) from ChargingSession s, SessionPayment p where p.transactionId = s.transactionId and p.freeCategory = 'FREE_SUNDAY'")
     Page<FreeSundayUse> newestFirst(Pageable page);
 
-    @Query("select p.customerId as customerId, max(s.startedAt) as lastStartedAt from ChargingSession s, SessionPayment p "
+    @Query("select p.customerId as customerId, count(s) as uses, max(s.startedAt) as lastStartedAt from ChargingSession s, SessionPayment p "
             + "where p.transactionId = s.transactionId and p.freeCategory = 'FREE_SUNDAY' and p.customerId in :customerIds group by p.customerId")
-    List<LastFreeUse> lastUseOf(Collection<String> customerIds);
+    List<CustomerFreeUses> summariesOf(Collection<String> customerIds);
 
-    interface LastFreeUse {
+    @Query("select new com.ndzela.admin.charging.domain.FreeSundayUse(s.id, p.customerId, s.startedAt, s.energyWh, s.stopReason) "
+            + "from ChargingSession s, SessionPayment p where p.transactionId = s.transactionId and p.freeCategory = 'FREE_SUNDAY' "
+            + "and p.customerId in :customerIds order by s.startedAt desc, s.id")
+    List<FreeSundayUse> ofCustomers(Collection<String> customerIds);
+
+    interface CustomerFreeUses {
         String getCustomerId();
+
+        long getUses();
 
         OffsetDateTime getLastStartedAt();
     }

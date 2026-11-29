@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DriversTab } from "@/features/free-charging/components/drivers-tab";
 
-const service = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), suspend: vi.fn(), resume: vi.fn(), revoke: vi.fn(), drivers: vi.fn() }));
+const service = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), suspend: vi.fn(), resume: vi.fn(), revoke: vi.fn(), drivers: vi.fn(), history: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 const granted = vi.hoisted(() => ({ manage: true }));
 
@@ -31,6 +31,19 @@ beforeEach(() => {
 });
 
 describe("DriversTab", () => {
+  it("shows how many free charges a driver had and opens the details of any driver, even read only", async () => {
+    granted.manage = false;
+    service.list.mockResolvedValue([{ ...AGREEMENT, freeUses: 4 }]);
+    service.history.mockResolvedValue({ driverId: "d-jean", driverName: "MBA Jean", total: 0, totalEnergyKwh: 0, firstUsedAt: null, lastUsedAt: null, items: [] });
+    render(<DriversTab />);
+
+    expect(await screen.findByText("4 fois")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Détails des recharges offertes de MBA Jean" }));
+
+    expect(await screen.findByRole("dialog", { name: "Recharges offertes de MBA Jean" })).toBeInTheDocument();
+    expect(service.history).toHaveBeenCalledWith("d-jean");
+  });
+
   it("lists the drivers with their programme state and eligibility", async () => {
     render(<DriversTab />);
 

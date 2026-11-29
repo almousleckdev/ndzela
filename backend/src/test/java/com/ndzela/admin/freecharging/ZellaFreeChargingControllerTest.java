@@ -133,6 +133,7 @@ class ZellaFreeChargingControllerTest extends AbstractFreeChargingTest {
         mvc.perform(get(BASE)).andExpect(status().isUnauthorized());
         mvc.perform(get(BASE).header("X-Api-Key", "wrong")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/partners/zella/free-charging/usage")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/partners/zella/free-charging/drivers/" + linkedDriver + "/history")).andExpect(status().isUnauthorized());
         assertEquals(0, rows("select count(*) from free_charging_agreements"));
     }
 
@@ -173,6 +174,8 @@ class ZellaFreeChargingControllerTest extends AbstractFreeChargingTest {
             mvc.perform(post(BASE + "/" + id + "/" + step).header("X-Api-Key", KEY).header("X-Actor", "mireille")).andExpect(status().isOk());
         }
         assertEquals(1, rows("select count(*) from audit_logs where action = 'FREE_AGREEMENT_REVOKED' and actor = 'zella:mireille'"));
+        mvc.perform(get("/api/v1/partners/zella/free-charging/drivers/" + linkedDriver + "/history").header("X-Api-Key", KEY)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
         mvc.perform(get("/api/v1/partners/zella/free-charging/usage").header("X-Api-Key", KEY)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isArray()).andExpect(jsonPath("$.total").value(0));
     }

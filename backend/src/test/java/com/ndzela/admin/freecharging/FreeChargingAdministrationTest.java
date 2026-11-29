@@ -41,7 +41,7 @@ class FreeChargingAdministrationTest {
         FreeChargingAgreement orphan = FreeChargingAgreement.builder().id(UUID.randomUUID()).driverId(UUID.randomUUID()).build();
         when(agreements.list()).thenReturn(List.of(orphan));
         when(drivers.refs(any())).thenReturn(Map.of());
-        when(usage.lastUseOf(any())).thenReturn(Map.of());
+        when(usage.summariesOf(any())).thenReturn(Map.of());
 
         List<AgreementView> rows = new FreeChargingAdministration(agreements, eligibility, usage, drivers, links, windows, search, finder).list();
 

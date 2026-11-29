@@ -15,10 +15,11 @@ interface Options {
   agreements: Map<string, Agreement>;
   busy: Set<string>;
   onAction: (action: DriverAction, driver: DriverOption) => void;
+  onDetails: (driver: DriverOption) => void;
 }
 
 // The active drivers of the Gratuité page: one click adds a driver to the program or removes them.
-export function driverColumns({ canManage, agreements, busy, onAction }: Options) {
+export function driverColumns({ canManage, agreements, busy, onAction, onDetails }: Options) {
   const agreementOf = (driver: DriverOption) => (driver.agreementId ? agreements.get(driver.agreementId) : undefined);
   const actions = col.display({
     id: "actions",
@@ -64,6 +65,20 @@ export function driverColumns({ canManage, agreements, busy, onAction }: Options
     col.display({ id: "eligibility", header: "Éligibilité", cell: (c) => { const a = agreementOf(c.row.original); return a ? eligibilityLabel(a.eligibility) : <None />; } }),
     col.display({ id: "unpaidDays", header: "Jours impayés", cell: (c) => { const a = agreementOf(c.row.original); return a ? <span className="tabular-nums">{a.unpaidDays}</span> : <None />; } }),
     col.display({ id: "lastFreeUse", header: "Dernière recharge offerte", cell: (c) => { const a = agreementOf(c.row.original); return a?.lastFreeUse ? <span className="whitespace-nowrap tabular-nums">{formatDateTime(a.lastFreeUse)}</span> : <None />; } }),
+    col.display({
+      id: "freeUses",
+      header: "Recharges offertes",
+      cell: (c) => {
+        const driver = c.row.original;
+        const count = agreementOf(driver)?.freeUses;
+        return (
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            {count !== undefined && <span className="tabular-nums">{count} fois</span>}
+            <Button variant="ghost" size="sm" aria-label={`Détails des recharges offertes de ${driver.fullName}`} onClick={() => onDetails(driver)}>Détails</Button>
+          </div>
+        );
+      },
+    }),
     ...(canManage ? [actions] : []),
   ]);
 }

@@ -8,6 +8,7 @@ import com.ndzela.admin.freecharging.application.AgreementView;
 import com.ndzela.admin.freecharging.application.DriverOption;
 import com.ndzela.admin.freecharging.application.Eligibility;
 import com.ndzela.admin.freecharging.application.FreeChargingAdministration;
+import com.ndzela.admin.freecharging.application.FreeChargingHistory;
 import com.ndzela.admin.freecharging.application.FreeChargingEligibility;
 import com.ndzela.admin.freecharging.application.FreeChargingUse;
 import com.ndzela.admin.freecharging.application.PartnerActor;
@@ -78,6 +79,11 @@ public class ZellaFreeChargingController {
                                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
                                               @RequestHeader(value = KEY, required = false) String key) {
         return access.call("free-manage", key, () -> administration.drivers(q, membership, page, size));
+    }
+
+    @GetMapping("/free-charging/drivers/{driverId}/history")
+    public FreeChargingHistory history(@PathVariable UUID driverId, @RequestHeader(value = KEY, required = false) String key) {
+        return access.call("free-manage", key, () -> administration.history(driverId));
     }
 
     @GetMapping("/free-charging/window")
