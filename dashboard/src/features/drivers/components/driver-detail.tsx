@@ -51,6 +51,7 @@ function DriverDetailContent({ id }: { id: string }) {
   const [action, setAction] = useState<DriverAction | null>(null);
   const [leaves, setLeaves] = useState<false | "leaves" | "half-days">(false);
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [accountVersion, setAccountVersion] = useState(0);
   const [assigning, setAssigning] = useState(false);
   const isGlobal = useAuthStore((state) => state.user?.country === null);
   const selectedCountry = useCountrySelectionStore((state) => state.selectedCode);
@@ -140,7 +141,7 @@ function DriverDetailContent({ id }: { id: string }) {
 
       {can(PERMISSIONS.CONTRACTS_READ) && (d.status === "ARCHIVED" || d.status === "INACTIVE" || !d.contract) && <DriverHistoryCard driverId={id} />}
 
-      {can(PERMISSIONS.PAYMENTS_READ) && <DriverPaymentsCard driverId={id} contractStart={d.contract?.startDate} onChanged={() => driver.reload()} />}
+      {can(PERMISSIONS.PAYMENTS_READ) && <DriverPaymentsCard driverId={id} contractStart={d.contract?.startDate} version={accountVersion} onChanged={() => driver.reload()} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
@@ -184,7 +185,7 @@ function DriverDetailContent({ id }: { id: string }) {
 
       {assigning && <AssignVehicleDialog driver={d} onClose={() => setAssigning(false)} onSaved={() => { setAssigning(false); driver.reload(); }} />}
       <DriverActionDialogs target={action} onClose={() => setAction(null)}
-        onDone={(kind) => { setAction(null); if (kind === "delete") router.replace("/drivers"); else driver.reload(); }} />
+        onDone={(kind) => { setAction(null); if (kind === "delete") router.replace("/drivers"); else { setAccountVersion((v) => v + 1); driver.reload(); } }} />
     </div>
   );
 }

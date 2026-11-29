@@ -1,6 +1,6 @@
 "use client";
 
-import { formatRentDay } from "@/features/payments/lib/payment-labels";
+import { formatRentDayWithYear } from "@/features/payments/lib/payment-labels";
 import { paymentsService } from "@/features/payments/services/payments.service";
 import { RentDaysDialog, type RentDaysDialogProps } from "./rent-days-dialog";
 
@@ -21,7 +21,7 @@ export function RescheduleDaysDialog({ driverId, driverName, onClose, onSaved }:
       history={{
         title: "Jours déjà reportés",
         load: () => paymentsService.rescheduledDays(driverId),
-        describe: (c) => `${formatRentDay(c.originalDay)} → ${formatRentDay(c.newDay)} · ${c.reason}`,
+        describe: (c) => `${formatRentDayWithYear(c.originalDay)} → ${formatRentDayWithYear(c.newDay)} · ${c.reason}`,
         undoLabel: "Annuler le report",
         undo: (id) => paymentsService.undoReschedule(driverId, id),
       }}

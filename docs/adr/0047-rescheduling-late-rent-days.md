@@ -13,3 +13,6 @@ A driver may have 4 late days that staff agree he will pay later. Cancelling the
 
 ## Consequences
 Pushing a day that is itself a pushed day moves it again to a later day. Leaves and pauses on the new day do not move it.
+
+## Amendment (2026-11-29): pushed days are shown on the driver page
+Because the contract's day count and printed end date do not move, staff could not tell that days had been pushed. The driver page now lists them under "Jours rééchelonnés" (original day, new day with its year, reason, who and when, last pushed day), and the payments section reloads after a driver action. Anyone with `payments:read` may read the list (`GET .../rescheduled-days`); pushing and undoing still need `payments:reschedule_days`.

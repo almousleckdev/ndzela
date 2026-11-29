@@ -21,7 +21,7 @@ public class RescheduledDaysController {
     private final RescheduledDaysService service;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('payments:reschedule_days')")
+    @PreAuthorize("hasAnyAuthority('payments:read', 'payments:reschedule_days')")
     public List<RescheduledDayResponse> list(@PathVariable UUID driverId) {
         return service.list(driverId);
     }

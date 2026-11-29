@@ -75,4 +75,14 @@ class RescheduledDaysTest extends AbstractDriverPayingTest {
                 .andExpect(status().isCreated());
         reschedule(List.of(day), "Trop tard", admin).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DAY_NOT_PAYABLE"));
     }
+
+    @Test
+    void anyoneWhoSeesThePaymentsSeesThePushedDaysButCannotChangeThem() throws Exception {
+        withLateDays(2);
+        String id = JsonPath.read(reschedule(List.of(lateDays().get(0)), "Panne", admin).andReturn().getResponse().getContentAsString(), "$[0].id");
+        String url = "/api/v1/payments/accounts/" + driverId + "/rescheduled-days";
+
+        send(get(url), manager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].reason").value("Panne"));
+        send(delete(url + "/" + id), manager).andExpect(status().isForbidden());
+    }
 }

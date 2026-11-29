@@ -60,3 +60,5 @@ export const DAY_STATUS_CLASS: Record<DayStatus, string> = {
 
 // "2026-10-05" as "lun. 5 oct."
 export const formatRentDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+// Pushed days can land years later, so the year is shown
+export const formatRentDayWithYear = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
