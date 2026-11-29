@@ -100,4 +100,22 @@ class RescheduledDaysTest extends AbstractDriverPayingTest {
         jdbc.update("update contracts set status = 'TERMINATED' where status = 'ACTIVE'");
         send(get(url), manager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void theRescheduledTabListsAndCountsOnlyDriversWithPushedDays() throws Exception {
+        withLateDays(2);
+        String list = "/api/v1/drivers?scope=RESCHEDULED";
+        send(get(list), manager).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        send(get("/api/v1/drivers/stats"), manager).andExpect(jsonPath("$.rescheduled").value(0));
+
+        reschedule(List.of(lateDays().get(0)), "Panne", admin).andExpect(status().isCreated());
+
+        send(get(list), manager).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(driverId.toString()));
+        send(get("/api/v1/drivers/stats"), manager).andExpect(jsonPath("$.rescheduled").value(1));
+        send(get(list), maliManager).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+
+        jdbc.update("update contracts set status = 'TERMINATED' where status = 'ACTIVE'");
+        send(get(list), manager).andExpect(jsonPath("$.total").value(0));
+        send(get("/api/v1/drivers/stats"), manager).andExpect(jsonPath("$.rescheduled").value(0));
+    }
 }

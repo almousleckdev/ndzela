@@ -8,7 +8,6 @@ import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.application.ContractService;
 import com.ndzela.admin.driver.application.DriverArrearsService;
 import com.ndzela.admin.driver.application.model.DriverRef;
-import com.ndzela.admin.payment.api.dto.RescheduledDayCountResponse;
 import com.ndzela.admin.payment.api.dto.RescheduledDayResponse;
 import com.ndzela.admin.payment.application.ChosenDays.PayableDay;
 import com.ndzela.admin.payment.domain.RescheduledDay;
@@ -22,7 +21,6 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -40,15 +38,6 @@ public class RescheduledDaysService {
     public List<RescheduledDayResponse> list(UUID driverId) {
         ContractResponse contract = contractService.activeOf(List.of(driverId)).get(driverId);
         return contract == null ? List.of() : rescheduled.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().map(RescheduledDayResponse::from).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RescheduledDayCountResponse> counts(List<UUID> driverIds) {
-        Map<UUID, ContractResponse> active = contractService.activeOf(driverIds);
-        return rescheduled.findAllByDriverIdIn(active.keySet()).stream()
-                .filter(day -> day.getContractId().equals(active.get(day.getDriverId()).id()))
-                .collect(Collectors.groupingBy(RescheduledDay::getDriverId, Collectors.summingInt(day -> 1)))
-                .entrySet().stream().map(entry -> new RescheduledDayCountResponse(entry.getKey(), entry.getValue())).toList();
     }
 
     @Transactional

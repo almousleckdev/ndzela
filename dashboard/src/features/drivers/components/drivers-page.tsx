@@ -43,7 +43,10 @@ import { useCountrySelectionStore } from "@/features/tenancy/store/country-selec
 
 type Filter = "ACTIVE" | "ON_LEAVE" | "LATE" | "INACTIVE" | "SUSPENDED" | "BLOCKED";
 type Scope = NonNullable<DriverQuery["scope"]>;
-const SCOPE_TABS: { value: Scope; label: string }[] = [{ value: "CURRENT", label: "Actuels" }, { value: "FORMER", label: "Inactifs" }, { value: "ARCHIVED", label: "Archivés" }];
+const SCOPE_TABS: { value: Scope; label: string; count?: "inactive" | "archived" | "rescheduled" }[] = [
+  { value: "CURRENT", label: "Actuels" }, { value: "FORMER", label: "Inactifs", count: "inactive" }, { value: "ARCHIVED", label: "Archivés", count: "archived" },
+  { value: "RESCHEDULED", label: "Rééchelonnés", count: "rescheduled" },
+];
 
 // What a choice asks the server for
 function queryOf(filter: string): Pick<DriverQuery, "status" | "onLeave" | "late"> {
@@ -144,7 +147,7 @@ function DriversContent() {
         actions={(
           <>
             {can(PERMISSIONS.TRAINING_CENTERS_MANAGE) && <Button variant="outline" onClick={() => setCentersOpen(true)}><GraduationCap className="mr-2 h-4 w-4" /> Centres de formation</Button>}
-            {can(PERMISSIONS.DRIVERS_EXPORT) && <ExportMenu range={range} path={(format, c) => driversService.exportPath({ ...server, q: query.q, from: c.range.from, to: c.range.to }, format)} filename="chauffeurs" failure="Impossible d'exporter les chauffeurs." />}
+            {can(PERMISSIONS.DRIVERS_EXPORT) && scope !== "RESCHEDULED" && <ExportMenu range={range} path={(format, c) => driversService.exportPath({ ...server, q: query.q, from: c.range.from, to: c.range.to }, format)} filename="chauffeurs" failure="Impossible d'exporter les chauffeurs." />}
             {can(PERMISSIONS.DRIVERS_CREATE) && (
               <div className="text-right">
                 {mustPickCountry ? <Button disabled><Plus className="mr-2 h-4 w-4" /> Nouveau chauffeur</Button> : <Link href="/drivers/new"><Button><Plus className="mr-2 h-4 w-4" /> Nouveau chauffeur</Button></Link>}
@@ -162,7 +165,7 @@ function DriversContent() {
         { label: "Suspendus", value: s?.suspended ?? "-" },
         { label: "Assignés / sans véhicule", value: s ? `${s.assigned} / ${s.withoutVehicle}` : "-" },
       ]} />
-      <Tabs tabs={SCOPE_TABS.map((tab) => ({ ...tab, label: s && tab.value === "FORMER" ? `${tab.label} (${s.inactive})` : s && tab.value === "ARCHIVED" ? `${tab.label} (${s.archived})` : tab.label }))} value={scope} label="Chauffeurs"
+      <Tabs tabs={SCOPE_TABS.filter((tab) => tab.value !== "RESCHEDULED" || can(PERMISSIONS.PAYMENTS_READ)).map((tab) => ({ value: tab.value, label: s && tab.count ? `${tab.label} (${s[tab.count]})` : tab.label }))} value={scope} label="Chauffeurs"
         onChange={(value) => { query.setFilter("status", ""); query.setFilter("scope", value); }} />
       <Panel>
         <Toolbar start={(
@@ -178,7 +181,7 @@ function DriversContent() {
         <DataTable columns={columns} data={list.data?.items ?? null} error={list.error} onRetry={list.reload} getRowId={(driver) => driver.id} selection={mayDelete ? { selected, onChange: setSelected } : undefined} initiallyHidden={["createdAt"]}
           rowMarker={(driver) => LEVEL_MARKER[driver.arrears.level]}
           server={{ total: list.data?.total ?? 0, page: query.page, size: query.size, onPageChange: query.setPage, onSizeChange: query.setSize, sorting: query.sorting, onSortingChange: query.setSorting }}
-          empty={<EmptyState title="Aucun chauffeur" description={(s?.total ?? 0) === 0 ? "Créez le premier chauffeur." : "Aucun chauffeur ne correspond à ces filtres."} />} />
+          empty={<EmptyState title="Aucun chauffeur" description={(s?.total ?? 0) === 0 ? "Créez le premier chauffeur." : scope === "RESCHEDULED" && !query.search ? "Aucun chauffeur n'a de jours rééchelonnés." : "Aucun chauffeur ne correspond à ces filtres."} />} />
       </Panel>
 
       <DriverActionDialogs target={action} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />

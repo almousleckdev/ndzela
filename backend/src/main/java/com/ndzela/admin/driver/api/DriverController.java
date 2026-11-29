@@ -51,7 +51,7 @@ public class DriverController {
     private final DriverContractService contractUpdates;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('drivers:read')")
+    @PreAuthorize("hasAuthority('drivers:read') and (!'RESCHEDULED'.equals(#scope) or hasAuthority('payments:read'))")
     public PageResponse<DriverResponse> list(@RequestParam(required = false) DriverStatus status, @RequestParam(required = false) Boolean onLeave, @RequestParam(required = false) Boolean late,
                                              @RequestParam(required = false) String q,
                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

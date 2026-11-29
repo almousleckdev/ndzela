@@ -1,7 +1,7 @@
 package com.ndzela.admin.payment.api;
 
 import com.ndzela.admin.payment.api.dto.RescheduledDayCountResponse;
-import com.ndzela.admin.payment.application.RescheduledDaysService;
+import com.ndzela.admin.payment.application.RescheduledDriversQuery;
 
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +19,11 @@ import java.util.UUID;
 public class RescheduledDayCountsController {
     static final int MAX_DRIVERS = 200;
 
-    private final RescheduledDaysService service;
+    private final RescheduledDriversQuery query;
 
     @GetMapping("/api/v1/payments/rescheduled-days/counts")
     @PreAuthorize("hasAnyAuthority('payments:read', 'payments:reschedule_days')")
     public List<RescheduledDayCountResponse> counts(@RequestParam @Size(max = MAX_DRIVERS) List<UUID> driverIds) {
-        return service.counts(driverIds);
+        return query.counts(driverIds);
     }
 }

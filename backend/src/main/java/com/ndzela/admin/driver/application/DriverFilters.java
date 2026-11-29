@@ -16,9 +16,13 @@ import java.util.Locale;
 class DriverFilters {
     private final DriverLeaveService leaveService;
     private final com.ndzela.admin.country.application.DayRanges dayRanges;
+    private final RescheduledDrivers rescheduledDrivers;
 
-    // CURRENT: riders still working, FORMER: the inactive (paused) ones, shown as "Inactifs", ARCHIVED: the ones who resigned, anything else: everyone
+    // CURRENT: riders still working, FORMER: the inactive (paused) ones, shown as "Inactifs", ARCHIVED: the ones who resigned, RESCHEDULED: the ones with pushed rent days, anything else: everyone
     Specification<Driver> scope(String scope) {
+        if ("RESCHEDULED".equals(scope)) {
+            return rescheduled();
+        }
         if ("CURRENT".equals(scope)) {
             return (root, query, cb) -> cb.not(root.get("status").in(DriverStatus.INACTIVE, DriverStatus.ARCHIVED));
         }
@@ -26,6 +30,11 @@ class DriverFilters {
             return (root, query, cb) -> cb.equal(root.get("status"), DriverStatus.ARCHIVED);
         }
         return "FORMER".equals(scope) ? (root, query, cb) -> cb.equal(root.get("status"), DriverStatus.INACTIVE) : (root, query, cb) -> cb.conjunction();
+    }
+
+    Specification<Driver> rescheduled() {
+        var ids = rescheduledDrivers.ids();
+        return (root, query, cb) -> ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids);
     }
 
     Specification<Driver> spec(DriverStatus status, Boolean onLeave, Boolean late, String q) {

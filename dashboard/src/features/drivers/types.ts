@@ -86,6 +86,7 @@ export interface DriverStats {
   blocked: number;
   inactive: number;
   archived: number;
+  rescheduled: number;
   assigned: number;
   withoutVehicle: number;
   late: number;
@@ -119,7 +120,7 @@ export interface LeaveInput {
 export interface DriverQuery {
   status: DriverStatus | "ALL";
   // CURRENT: riders still working, FORMER: the old ones, ARCHIVED: the ones who resigned
-  scope?: "CURRENT" | "FORMER" | "ARCHIVED";
+  scope?: "CURRENT" | "FORMER" | "ARCHIVED" | "RESCHEDULED";
   // true
   onLeave?: boolean;
   // true
