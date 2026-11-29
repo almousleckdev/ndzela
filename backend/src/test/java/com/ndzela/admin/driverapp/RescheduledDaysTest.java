@@ -85,4 +85,19 @@ class RescheduledDaysTest extends AbstractDriverPayingTest {
         send(get(url), manager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].reason").value("Panne"));
         send(delete(url + "/" + id), manager).andExpect(status().isForbidden());
     }
+
+    @Test
+    void theDriversListLearnsInOneCallWhoHasPushedDaysOnTheActiveContract() throws Exception {
+        withLateDays(3);
+        List<String> late = lateDays();
+        reschedule(List.of(late.get(0), late.get(1)), "Panne", admin).andExpect(status().isCreated());
+        String url = "/api/v1/payments/rescheduled-days/counts?driverIds=" + driverId + "," + java.util.UUID.randomUUID();
+
+        send(get(url), manager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].driverId").value(driverId.toString())).andExpect(jsonPath("$[0].days").value(2));
+        send(get(url), maliManager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        jdbc.update("update contracts set status = 'TERMINATED' where status = 'ACTIVE'");
+        send(get(url), manager).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
 }

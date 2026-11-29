@@ -85,6 +85,12 @@ export interface CancelledDay {
   cancelledAt: string;
 }
 
+// How many pushed rent days a driver has on the active contract
+export interface RescheduledDayCount {
+  driverId: string;
+  days: number;
+}
+
 // A late rent day pushed to a working day after the end of the contract (rééchelonné)
 export interface RescheduledDay {
   id: string;

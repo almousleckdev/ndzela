@@ -36,6 +36,8 @@ import { driversService } from "@/features/drivers/services/drivers.service";
 import type { Driver, DriverQuery } from "@/features/drivers/types";
 import { LEVEL_LABELS } from "@/features/payments/lib/payment-labels";
 import { LEVEL_MARKER } from "@/features/payments/components/account-columns";
+import { RescheduledBadge } from "@/features/payments/components/rescheduled-badge";
+import { useRescheduledCounts } from "@/features/payments/hooks/use-rescheduled-counts";
 import { CountryFlag } from "@/features/tenancy/components/country-flag";
 import { useCountrySelectionStore } from "@/features/tenancy/store/country-selection.store";
 
@@ -76,7 +78,9 @@ function DriversContent() {
   const [bulkDelete, setBulkDelete] = useState(false);
   const mayDelete = can(PERMISSIONS.DRIVERS_DELETE) || can(PERMISSIONS.DRIVERS_PURGE);
   const mustPickCountry = isGlobal && selectedCountry === null;
-  const refresh = () => { setSelected(new Set()); list.reload(); stats.reload(); };
+  const rescheduled = useRescheduledCounts((list.data?.items ?? []).map((driver) => driver.id), can(PERMISSIONS.PAYMENTS_READ));
+  const pushedDays = rescheduled.byDriver;
+  const refresh = () => { setSelected(new Set()); list.reload(); stats.reload(); rescheduled.reload(); };
   // Only the rows of the page on screen count, so a selection left on another page is never deleted by mistake
   const chosen = (list.data?.items ?? []).filter((driver) => selected.has(driver.id));
   const s = stats.data;
@@ -86,6 +90,7 @@ function DriversContent() {
       <div className="flex items-center gap-3">
         <DriverAvatar driver={c.row.original} size="sm" />
         <Stack primary={<Link href={`/drivers/${c.row.original.id}`} className="hover:text-primary-ink">{c.getValue()}</Link>} secondary={c.row.original.personal.email} />
+        {pushedDays.has(c.row.original.id) && <RescheduledBadge days={pushedDays.get(c.row.original.id)!} />}
       </div>
     ) }),
     col.accessor((d) => d.personal.phonePrimary, { id: "phone", header: "Téléphone", cell: (c) => <span className="whitespace-nowrap tabular-nums">{c.getValue()}</span> }),
@@ -116,7 +121,7 @@ function DriversContent() {
         </div>
       );
     } }),
-  ]), [can, isGlobal, router]);
+  ]), [can, isGlobal, router, pushedDays]);
 
   const options = [
     { value: "ACTIVE", label: DRIVER_STATUS_LABELS.ACTIVE, count: s?.active },
@@ -168,6 +173,7 @@ function DriversContent() {
           </>
         )} />
         <ActiveFilters filters={active} onClear={query.reset} />
+        {rescheduled.failed && <p role="alert" className="px-4 py-2 text-sm text-red-600">Impossible d&apos;afficher les jours rééchelonnés. Actualisez la page.</p>}
         {mayDelete && <BulkBar count={chosen.length} onClear={() => setSelected(new Set())}><Button variant="destructive" onClick={() => setBulkDelete(true)}>Supprimer la sélection</Button></BulkBar>}
         <DataTable columns={columns} data={list.data?.items ?? null} error={list.error} onRetry={list.reload} getRowId={(driver) => driver.id} selection={mayDelete ? { selected, onChange: setSelected } : undefined} initiallyHidden={["createdAt"]}
           rowMarker={(driver) => LEVEL_MARKER[driver.arrears.level]}
