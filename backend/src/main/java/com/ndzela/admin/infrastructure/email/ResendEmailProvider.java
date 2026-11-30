@@ -37,6 +37,15 @@ public class ResendEmailProvider implements EmailProvider {
     @Override
     @Async
     public void sendHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
+        try {
+            deliverHtmlEmail(to, subject, templateName, variables);
+        } catch (EmailDeliveryException e) {
+            log.error("Failed to send '{}' email to {} via Resend: {}", templateName, to, e.getCause().getMessage());
+        }
+    }
+
+    @Override
+    public void deliverHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
         Context context = new Context();
         context.setVariables(variables);
         String html = templateEngine.process(templateName, context);
@@ -48,7 +57,7 @@ public class ResendEmailProvider implements EmailProvider {
                     .toBodilessEntity();
             log.info("Sent '{}' email to {} via Resend", templateName, to);
         } catch (RestClientException e) {
-            log.error("Failed to send '{}' email to {} via Resend: {}", templateName, to, e.getMessage());
+            throw new EmailDeliveryException("Resend did not accept the e-mail.", e);
         }
     }
 }

@@ -14,4 +14,9 @@ public class LoggingEmailProvider implements EmailProvider {
     public void sendHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
         log.warn("[DEV MAIL - not sent] to={} subject='{}' template={} variables={}", to, subject, templateName, variables);
     }
+
+    @Override
+    public void deliverHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
+        sendHtmlEmail(to, subject, templateName, variables);
+    }
 }

@@ -25,7 +25,7 @@ public class ContactMessageNotifier {
         Country country = countries.findById(message.getCountryId()).orElseThrow();
         CountryBrand brand = CountryBrand.ofCountry(country.getCode());
         try {
-            email.sendHtmlEmail(message.getEmail(), brand.name() + " : réponse à votre message", "contact-reply-email",
+            email.deliverHtmlEmail(message.getEmail(), brand.name() + " : réponse à votre message", "contact-reply-email",
                     Map.of("name", message.getName(), "subject", message.getSubject(), "reply", reply,
                             "brand", brand.name(), "company", brand.company(), "color", brand.accentHex(), "logo", brand.logoDataUri()));
             return true;

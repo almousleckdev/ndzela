@@ -1,5 +1,7 @@
 export type ApplicationStatus = "NEW" | "CONTACTED" | "ACCEPTED" | "REJECTED";
 export type MessageStatus = "NEW" | "HANDLED";
+// SENT: the mail service accepted it. UNVERIFIED: sent before failures were reported.
+export type EmailStatus = "NONE" | "SENT" | "FAILED" | "NO_EMAIL" | "UNVERIFIED";
 export type ApplicationFileKind = "photo" | "licence" | "id" | "address-proof" | "seeg-receipt";
 
 // A driver application sent from the public website.
@@ -23,6 +25,8 @@ export interface Application {
   candidateMessage: string | null;
   // True when the decision e-mail was attempted and failed to send: the candidate was NOT notified.
   notificationFailed: boolean;
+  emailStatus: EmailStatus;
+  emailedAt: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
   createdAt: string;
@@ -44,6 +48,16 @@ export interface ContactMessage {
   repliedAt: string | null;
   replyFailed: boolean;
   createdAt: string;
+  // Every e-mail reply, oldest first
+  replies: Reply[];
+}
+
+export interface Reply {
+  id: string;
+  message: string;
+  sentBy: string | null;
+  sentAt: string;
+  status: EmailStatus;
 }
 
 // The staff's follow-up

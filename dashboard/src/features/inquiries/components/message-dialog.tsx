@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
@@ -12,6 +12,8 @@ import { formatDateTime } from "@/lib/time";
 import { whatsappLink } from "@/lib/whatsapp";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
+import { ReplyHistory } from "@/features/inquiries/components/reply-history";
+import { emailToast } from "@/features/inquiries/lib/email-toast";
 import { MESSAGE_STATUS_LABELS, MESSAGE_STATUS_TONE } from "@/features/inquiries/lib/labels";
 import { inquiriesService } from "@/features/inquiries/services/inquiries.service";
 import type { ContactMessage } from "@/features/inquiries/types";
@@ -29,7 +31,8 @@ interface MessageDialogProps {
 export function MessageDialog({ message, onClose, onSaved, onDeleted }: MessageDialogProps) {
   const { can } = usePermissions();
   const { addToast } = useToast();
-  const [reply, setReply] = useState(message.replyMessage ?? `Bonjour ${message.name},\n\nMerci pour votre message : « ${message.subject} ».\n`);
+  const [reply, setReply] = useState(`Bonjour ${message.name},\n\nMerci pour votre message : « ${message.subject} ».\n`);
+  const [resending, setResending] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isHandling, setIsHandling] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -39,12 +42,24 @@ export function MessageDialog({ message, onClose, onSaved, onDeleted }: MessageD
     if (!reply.trim()) return;
     setIsSending(true);
     try {
-      await inquiriesService.replyToMessage(message.id, reply.trim());
-      addToast({ title: "Succès", description: "Réponse envoyée par e-mail.", type: "success" });
+      const saved = await inquiriesService.replyToMessage(message.id, reply.trim());
+      addToast(emailToast(saved.replyFailed ? "FAILED" : "SENT"));
       onSaved();
     } catch (failure) {
       addToast({ title: "Erreur", description: getErrorMessage(failure, "Impossible d'envoyer la réponse."), type: "error" });
       setIsSending(false);
+    }
+  };
+
+  const resendReply = async (replyId: string) => {
+    setResending(replyId);
+    try {
+      const saved = await inquiriesService.resendReply(message.id, replyId);
+      addToast(emailToast(saved.replies.find((item) => item.id === replyId)?.status ?? "FAILED"));
+      onSaved();
+    } catch (failure) {
+      addToast({ title: "Erreur", description: getErrorMessage(failure, "Impossible de renvoyer la réponse."), type: "error" });
+      setResending(null);
     }
   };
 
@@ -86,25 +101,14 @@ export function MessageDialog({ message, onClose, onSaved, onDeleted }: MessageD
           <div className="flex justify-between py-1.5"><dt className="text-slate-500">E-mail</dt><dd className="font-medium">{message.email || "-"}</dd></div>
         </dl>
 
-        {message.repliedAt && (
-          <div className="rounded-lg border border-slate-200 p-3 text-sm">
-            <p className="font-medium">Réponse envoyée le {formatDateTime(message.repliedAt)}{message.repliedBy ? ` par ${message.repliedBy}` : ""}</p>
-            <p className="mt-1 whitespace-pre-line text-slate-600">{message.replyMessage}</p>
-          </div>
-        )}
-        {message.replyFailed && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>L&apos;e-mail n&apos;a pas pu être envoyé : le visiteur n&apos;a pas reçu cette réponse. Renvoyez-la, ou contactez-le par WhatsApp ou téléphone.</p>
-          </div>
-        )}
+        <ReplyHistory replies={message.replies} sending={resending} onResend={canManage && message.email ? resendReply : undefined} />
 
         {canManage && message.email && (
           <div>
             <p className="mb-2 text-sm font-medium">Répondre par e-mail</p>
             <textarea rows={4} maxLength={2000} value={reply} onChange={(event) => setReply(event.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
-            <p className="mt-1 text-xs text-slate-500">Envoyé à {message.email} dès l&apos;enregistrement.</p>
+            <p className="mt-1 text-xs text-slate-500">Le texte ci-dessus sera envoyé à {message.email}.</p>
           </div>
         )}
 

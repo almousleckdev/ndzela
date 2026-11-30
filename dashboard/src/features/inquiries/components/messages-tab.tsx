@@ -16,6 +16,7 @@ import { useTableQuery } from "@/components/data-table/use-table-query";
 import { Toolbar } from "@/components/layout/page";
 import { useAsync } from "@/hooks/use-async";
 import { formatDateTime } from "@/lib/time";
+import { EmailBadge } from "@/features/inquiries/components/email-badge";
 import { MessageDialog } from "@/features/inquiries/components/message-dialog";
 import { MESSAGE_STATUS_LABELS, MESSAGE_STATUS_TONE } from "@/features/inquiries/lib/labels";
 import { inquiriesService } from "@/features/inquiries/services/inquiries.service";
@@ -37,7 +38,7 @@ export function MessagesTab({ onChanged }: { onChanged: () => void }) {
     col.accessor("createdAt", { id: "createdAt", header: "Reçu le", enableSorting: false, cell: (c) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(c.getValue())}</span> }),
     col.display({ id: "from", header: "De", cell: (c) => <Stack primary={c.row.original.name} secondary={[c.row.original.phone, c.row.original.email].filter(Boolean).join(" · ") || undefined} /> }),
     col.display({ id: "message", header: "Message", cell: (c) => <div className="max-w-md"><p className="font-medium">{c.row.original.subject}</p><p className="line-clamp-2 text-muted">{c.row.original.message}</p></div> }),
-    col.accessor("status", { id: "status", header: "Statut", enableSorting: false, cell: (c) => <Status tone={MESSAGE_STATUS_TONE[c.getValue()]}>{MESSAGE_STATUS_LABELS[c.getValue()]}</Status> }),
+    col.accessor("status", { id: "status", header: "Statut", enableSorting: false, cell: (c) => <div className="flex items-center gap-2"><Status tone={MESSAGE_STATUS_TONE[c.getValue()]}>{MESSAGE_STATUS_LABELS[c.getValue()]}</Status>{c.row.original.replyFailed && <EmailBadge status="FAILED" />}</div> }),
     col.display({ id: "actions", header: () => <span className="sr-only">Actions</span>, enableHiding: false, cell: (c) => <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={() => setOpened(c.row.original)}>Ouvrir</Button></div> }),
   ]), []);
 

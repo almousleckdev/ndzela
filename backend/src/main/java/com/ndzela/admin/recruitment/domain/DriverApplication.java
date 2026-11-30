@@ -102,6 +102,14 @@ public class DriverApplication extends TenantOwned {
     @Column(name = "notification_failed", nullable = false)
     private boolean notificationFailed;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "email_status", nullable = false)
+    @Builder.Default
+    private EmailStatus emailStatus = EmailStatus.NONE;
+
+    @Column(name = "emailed_at")
+    private OffsetDateTime emailedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;

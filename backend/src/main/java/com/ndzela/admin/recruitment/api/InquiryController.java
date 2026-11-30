@@ -5,6 +5,8 @@ import com.ndzela.admin.recruitment.api.dto.ApplicationResponse;
 import com.ndzela.admin.recruitment.api.dto.ApplicationStatusRequest;
 import com.ndzela.admin.recruitment.api.dto.MessageReplyRequest;
 import com.ndzela.admin.recruitment.api.dto.MessageResponse;
+import com.ndzela.admin.recruitment.application.ApplicationDecisionService;
+import com.ndzela.admin.recruitment.application.ContactReplyService;
 import com.ndzela.admin.recruitment.application.InquiryService;
 import com.ndzela.admin.recruitment.domain.ApplicationStatus;
 import com.ndzela.admin.recruitment.domain.MessageStatus;
@@ -28,12 +30,20 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class InquiryController {
     private final InquiryService inquiries;
+    private final ApplicationDecisionService decisions;
+    private final ContactReplyService replies;
 
     @GetMapping("/applications")
     @PreAuthorize("hasAuthority('inquiries:read')")
     public PageResponse<ApplicationResponse> applications(@RequestParam(required = false) ApplicationStatus status, @RequestParam(required = false) String q,
                                                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return inquiries.listApplications(status, q, page, size);
+    }
+
+    @GetMapping("/applications/counts")
+    @PreAuthorize("hasAuthority('inquiries:read')")
+    public Map<ApplicationStatus, Long> applicationCounts() {
+        return inquiries.applicationCounts();
     }
 
     @GetMapping("/applications/{id}")
@@ -52,7 +62,13 @@ public class InquiryController {
     @PostMapping("/applications/{id}/status")
     @PreAuthorize("hasAuthority('inquiries:manage')")
     public ApplicationResponse updateApplication(@PathVariable UUID id, @Valid @RequestBody ApplicationStatusRequest request) {
-        return inquiries.updateApplication(id, request);
+        return decisions.decide(id, request);
+    }
+
+    @PostMapping("/applications/{id}/notify")
+    @PreAuthorize("hasAuthority('inquiries:manage')")
+    public ApplicationResponse notifyCandidate(@PathVariable UUID id) {
+        return decisions.sendAgain(id);
     }
 
     @DeleteMapping("/applications/{id}")
@@ -78,7 +94,13 @@ public class InquiryController {
     @PostMapping("/contact-messages/{id}/reply")
     @PreAuthorize("hasAuthority('inquiries:manage')")
     public MessageResponse reply(@PathVariable UUID id, @Valid @RequestBody MessageReplyRequest request) {
-        return inquiries.replyToMessage(id, request.message());
+        return replies.reply(id, request.message());
+    }
+
+    @PostMapping("/contact-messages/{id}/replies/{replyId}/resend")
+    @PreAuthorize("hasAuthority('inquiries:manage')")
+    public MessageResponse resend(@PathVariable UUID id, @PathVariable UUID replyId) {
+        return replies.sendAgain(id, replyId);
     }
 
     @DeleteMapping("/contact-messages/{id}")

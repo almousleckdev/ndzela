@@ -31,6 +31,15 @@ public class SmtpEmailProvider implements EmailProvider {
     @Async
     public void sendHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
         try {
+            deliverHtmlEmail(to, subject, templateName, variables);
+        } catch (EmailDeliveryException e) {
+            log.error("Failed to send '{}' email to {}", templateName, to, e);
+        }
+    }
+
+    @Override
+    public void deliverHtmlEmail(String to, String subject, String templateName, Map<String, Object> variables) {
+        try {
             Context context = new Context();
             context.setVariables(variables);
             String html = templateEngine.process(templateName, context);
@@ -44,7 +53,7 @@ public class SmtpEmailProvider implements EmailProvider {
             mailSender.send(message);
             log.info("Sent '{}' email to {}", templateName, to);
         } catch (MessagingException | MailException e) {
-            log.error("Failed to send '{}' email to {}", templateName, to, e);
+            throw new EmailDeliveryException("The mail server did not accept the e-mail.", e);
         }
     }
 }

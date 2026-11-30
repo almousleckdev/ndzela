@@ -33,7 +33,7 @@ public class ApplicationNotifier {
         boolean accepted = application.getStatus() == ApplicationStatus.ACCEPTED;
         String when = accepted ? WHEN.format(application.getInterviewAt().atZoneSameInstant(ZoneId.of(country.getTimezone()))) : "";
         try {
-            email.sendHtmlEmail(application.getEmail(), brand.name() + " : votre candidature", "application-decision-email",
+            email.deliverHtmlEmail(application.getEmail(), brand.name() + " : votre candidature", "application-decision-email",
                     Map.of("name", application.getFirstName(), "accepted", accepted, "when", when, "message", application.getCandidateMessage() == null ? "" : application.getCandidateMessage(),
                             "brand", brand.name(), "company", brand.company(), "color", brand.accentHex(), "logo", brand.logoDataUri()));
             return true;

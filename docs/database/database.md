@@ -86,6 +86,8 @@ Dev database credentials in `docker-compose.yml` are for local use only. Product
 
 **V26 (public website):** `driver_applications` (country-scoped; the candidate's details, the stored names of the photo, licence, identity and optional address-proof files, `status` NEW, CONTACTED, ACCEPTED or REJECTED, staff note, reviewer) and `contact_messages` (country-scoped; `status` NEW or HANDLED); permissions `inquiries:read` and `inquiries:manage` for SUPER_ADMIN, ADMIN and GESTIONNAIRE.
 
+**V75 (inquiry e-mails, [ADR-0051](../adr/0051-inquiry-email-delivery-is-confirmed.md)):** `driver_applications.email_status` and `emailed_at`; new country-scoped `contact_replies` (one row per e-mail reply with its `delivery_status`, deleted with its message). Earlier sends are marked `UNVERIFIED`.
+
 **V25 (Angata details):** head office, phone and e-mail of Mali's company.
 
 **V24 (Mali):** Angata's contract settings (`ANG-`, template `ML-1`) and its operators Orange Money and Moov Money.
