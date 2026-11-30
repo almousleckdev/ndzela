@@ -125,6 +125,8 @@ export interface SessionPayment {
   currency: string | null;
   method: string | null;
   breakdownEstimated: boolean;
+  // The exact state the Zella app reported
+  sessionState?: string | null;
   // The charge was limited to the authorised budget: the parts add up to more than the total
   capped: boolean;
   // Set when the charge was free of charge, never paid: NDZELA_STAFF, OTHER or FREE_SUNDAY

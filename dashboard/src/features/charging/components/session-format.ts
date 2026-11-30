@@ -3,7 +3,19 @@ import type { ChargingSessionRow } from "@/features/charging/types";
 
 export { reasonLabel };
 
-const STATUS: Record<string, string> = { COMPLETED: "Terminée", CHARGING: "En charge", PREPARING: "Préparation", FINISHING: "Fin de charge", FAULTED: "En panne" };
+// The states as the Zella app names them, in the order the filter lists them
+export const SESSION_STATE_OPTIONS = [
+  { value: "COMPLETED", label: "Terminée" },
+  { value: "FAILED", label: "Échec" },
+  { value: "ABANDONED", label: "Interrompue" },
+  { value: "ACTIVE", label: "En charge" },
+  { value: "STOPPING", label: "Arrêt en cours" },
+  { value: "START_ACCEPTED", label: "Démarrage accepté" },
+  { value: "REQUESTED", label: "Demandée" },
+];
+
+const STATUS: Record<string, string> = { ...Object.fromEntries(SESSION_STATE_OPTIONS.map((option) => [option.value, option.label])), CHARGING: "En charge", PREPARING: "Préparation", FINISHING: "Fin de charge", FAULTED: "En panne" };
+export const sessionState = (row: ChargingSessionRow) => row.payment?.sessionState ?? row.status;
 export const statusLabel = (status: string | null) => (status ? STATUS[status] ?? status : null);
 export const isRunning = (row: ChargingSessionRow) => row.startedAt !== null && row.endedAt === null;
 

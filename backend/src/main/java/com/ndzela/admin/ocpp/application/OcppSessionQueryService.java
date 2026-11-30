@@ -1,5 +1,6 @@
 package com.ndzela.admin.ocpp.application;
 
+import com.ndzela.admin.charging.domain.SessionPayment;
 import com.ndzela.admin.common.web.dto.PageResponse;
 import com.ndzela.admin.country.application.DayRanges;
 import com.ndzela.admin.ocpp.api.SessionKind;
@@ -7,6 +8,8 @@ import com.ndzela.admin.ocpp.api.SessionRow;
 import com.ndzela.admin.ocpp.domain.ChargingSession;
 import com.ndzela.admin.ocpp.domain.ChargingSessionRepository;
 
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -50,8 +53,20 @@ public class OcppSessionQueryService {
         };
     }
 
+    // The state is the one the Zella app names; a session it never named is matched on our own status
     private static Specification<ChargingSession> status(String status) {
-        return (root, query, cb) -> status == null || status.isBlank() ? cb.conjunction() : cb.equal(root.get("status"), status.trim());
+        return (root, query, cb) -> {
+            if (status == null || status.isBlank()) {
+                return cb.conjunction();
+            }
+            Subquery<String> named = query.subquery(String.class);
+            Root<SessionPayment> payment = named.from(SessionPayment.class);
+            named.select(payment.get("transactionId")).where(cb.equal(payment.get("transactionId"), root.get("transactionId")), cb.isNotNull(payment.get("sessionState")));
+            Subquery<String> matching = query.subquery(String.class);
+            Root<SessionPayment> same = matching.from(SessionPayment.class);
+            matching.select(same.get("transactionId")).where(cb.equal(same.get("transactionId"), root.get("transactionId")), cb.equal(same.get("sessionState"), status.trim()));
+            return cb.or(cb.exists(matching), cb.and(cb.not(cb.exists(named)), cb.equal(root.get("status"), status.trim())));
+        };
     }
 
     private static Specification<ChargingSession> search(String q) {

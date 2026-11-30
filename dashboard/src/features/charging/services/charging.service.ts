@@ -35,7 +35,7 @@ export const chargingService = {
   vehicles: (q = "") => apiClient<VehicleOption[]>(`/charging/vehicles${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`),
 
   exportPath: ({ q, from, to }: { q: string; from: string; to: string }, format: ExportFormat) => `/charging/export?${queryString({ q: q.trim(), from, to, format })}`,
-  exportSessionsPath: ({ q, from, to, kind }: { q: string; from: string; to: string; kind?: SessionKind }, format: ExportFormat) => `/charging/sessions/export?${queryString({ q: q.trim(), from, to, kind: kindParam(kind), format })}`,
+  exportSessionsPath: ({ q, status, from, to, kind }: { q: string; status?: string; from: string; to: string; kind?: SessionKind }, format: ExportFormat) => `/charging/sessions/export?${queryString({ q: q.trim(), status, from, to, kind: kindParam(kind), format })}`,
 
   stations: () => apiClient<Station[]>("/charging/stations"),
   createStation: (name: string) => apiClient<Station>("/charging/stations", { method: "POST", body: { name } }),

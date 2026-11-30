@@ -27,7 +27,8 @@ import { formatFcfa } from "@/lib/money";
 import { formatDateTime } from "@/lib/time";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
-import { batteryLabel, durationLabel, freeLabel, isRunning, PAYMENT_STATE, powerLabel, reasonLabel, statusLabel } from "@/features/charging/components/session-format";
+import { batteryLabel, durationLabel, freeLabel, isRunning, PAYMENT_STATE, powerLabel, reasonLabel, SESSION_STATE_OPTIONS, sessionState, statusLabel } from "@/features/charging/components/session-format";
+import { SessionStateFilter } from "@/features/charging/components/session-state-filter";
 import { SessionUsageBand } from "@/features/charging/components/session-usage-band";
 import { SessionDetailDialog } from "@/features/charging/components/session-detail-dialog";
 import { HolderKindBadge, holderKindOf } from "@/features/charging/components/holder-kind";
@@ -48,7 +49,9 @@ export function SessionsTab({ onRecord }: { onRecord: (session: ChargingSessionR
   const query = useTableQuery({ range: NO_RANGE });
   const { range } = query;
   const [kind, setKind] = useState<SessionKind>("ALL");
-  const list = useAsync(() => chargingService.sessions({ q: query.q, from: range.from, to: range.to, kind }, query.page, query.size), [query.q, range.from, range.to, kind, query.page, query.size]);
+  const [state, setState] = useState("");
+  const chooseState = (next: string) => { setState(next); query.setPage(0); };
+  const list = useAsync(() => chargingService.sessions({ q: query.q, status: state || undefined, from: range.from, to: range.to, kind }, query.page, query.size), [query.q, state, range.from, range.to, kind, query.page, query.size]);
 
   const { addToast } = useToast();
   const [detail, setDetail] = useState<ChargingSessionRow | null>(null);
@@ -75,7 +78,7 @@ export function SessionsTab({ onRecord }: { onRecord: (session: ChargingSessionR
       return p ? <Stack primary={p.total === null ? <None /> : <span className="whitespace-nowrap tabular-nums">{formatFcfa(p.total)}</span>} secondary={state ? <Badge variant={state.variant}>{state.label}</Badge> : undefined} /> : <None />;
     } }),
     col.display({ id: "soc", header: "Batterie", cell: (c) => { const battery = batteryLabel(c.row.original); return battery ? <Stack primary={<span className="whitespace-nowrap tabular-nums">{battery.primary}</span>} secondary={battery.secondary} /> : <None />; } }),
-    col.accessor("status", { id: "status", header: "Statut", enableSorting: false, cell: (c) => <Stack primary={statusLabel(c.getValue()) ?? <None />} secondary={reasonLabel(c.row.original.stopReason, c.row.original.endedAt !== null) ?? undefined} /> }),
+    col.accessor("status", { id: "status", header: "Statut", enableSorting: false, cell: (c) => <Stack primary={statusLabel(sessionState(c.row.original)) ?? <None />} secondary={reasonLabel(c.row.original.stopReason, c.row.original.endedAt !== null) ?? undefined} /> }),
     col.accessor("transactionId", { id: "transactionId", header: "Référence", enableSorting: false, cell: (c) => <span className="font-mono text-xs">{c.getValue()}</span> }),
     col.display({ id: "payment", header: "Paiement", enableHiding: false, cell: (c) => {
       const row = c.row.original;
@@ -94,6 +97,7 @@ export function SessionsTab({ onRecord }: { onRecord: (session: ChargingSessionR
   const active: ActiveFilter[] = [
     ...(query.search ? [{ key: "q", label: `Recherche : ${query.search}`, onRemove: () => query.setSearch("") }] : []),
     ...(query.rangeChanged ? [{ key: "range", label: describeRange(range), onRemove: () => query.setRange(NO_RANGE) }] : []),
+    ...(state ? [{ key: "state", label: `État : ${SESSION_STATE_OPTIONS.find((option) => option.value === state)?.label}`, onRemove: () => chooseState("") }] : []),
   ];
 
   return (
@@ -105,11 +109,12 @@ export function SessionsTab({ onRecord }: { onRecord: (session: ChargingSessionR
         <>
           <SearchField label="Rechercher une session" placeholder="Borne, identifiant ou référence" value={query.search} onChange={query.setSearch} />
           <DateRangePicker value={range} onChange={query.setRange} />
+          <SessionStateFilter value={state} onChange={chooseState} />
         </>
       )} end={can(PERMISSIONS.CHARGING_EXPORT) && (
-        <ExportMenu range={range} option={{ label: "Type de sessions", options: KIND_TABS, initial: kind }} path={(format, c) => chargingService.exportSessionsPath({ q: query.q, from: c.range.from, to: c.range.to, kind: (c.option as SessionKind | undefined) ?? kind }, format)} filename="sessions-reseau" failure="Impossible d'exporter les sessions." />
+        <ExportMenu range={range} option={{ label: "Type de sessions", options: KIND_TABS, initial: kind }} path={(format, c) => chargingService.exportSessionsPath({ q: query.q, status: state || undefined, from: c.range.from, to: c.range.to, kind: (c.option as SessionKind | undefined) ?? kind }, format)} filename="sessions-reseau" failure="Impossible d'exporter les sessions." />
       )} />
-      <ActiveFilters filters={active} onClear={query.reset} />
+      <ActiveFilters filters={active} onClear={() => { query.reset(); setState(""); }} />
       {can(PERMISSIONS.CHARGING_DELETE) && (
         <BulkDelete items={list.data?.items ?? []} selected={selected} onSelectedChange={setSelected} idOf={(s) => s.id} nameOf={(s) => `Session ${s.transactionId}`}
           remove={(s, reason) => chargingService.deleteSession(s.id, reason)} withReason noun={{ one: "session", many: "sessions" }}

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatFcfa } from "@/lib/money";
 import { formatDateTime } from "@/lib/time";
-import { batteryLabel, durationLabel, freeLabel, PAYMENT_STATE, reasonLabel, statusLabel } from "@/features/charging/components/session-format";
+import { batteryLabel, durationLabel, freeLabel, PAYMENT_STATE, reasonLabel, sessionState, statusLabel } from "@/features/charging/components/session-format";
 import type { ChargingSessionRow } from "@/features/charging/types";
 
 function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
@@ -48,7 +48,7 @@ export function SessionDetailDialog({ session: s, onClose }: { session: Charging
             ["Durée", durationLabel(s)],
             ["Énergie", s.energyKwh === null ? null : `${s.energyKwh} kWh`],
             ["Batterie", battery?.primary],
-            ["Statut", statusLabel(s.status)],
+            ["Statut", statusLabel(sessionState(s))],
             ["Motif d'arrêt", reasonLabel(s.stopReason, s.endedAt !== null)],
             ["Montant calculé (énergie × tarif)", money(s.amount)],
           ]} />

@@ -4,7 +4,9 @@ import java.util.Map;
 
 // The French names of a session's status and stop reason, as the dashboard shows them
 final class SessionLabels {
-    private static final Map<String, String> STATUS = Map.of("COMPLETED", "Terminée", "CHARGING", "En charge", "PREPARING", "Préparation", "FINISHING", "Fin de charge", "FAULTED", "En panne");
+    private static final Map<String, String> STATUS = Map.ofEntries(Map.entry("COMPLETED", "Terminée"), Map.entry("CHARGING", "En charge"), Map.entry("PREPARING", "Préparation"), Map.entry("FINISHING", "Fin de charge"),
+            Map.entry("FAULTED", "En panne"), Map.entry("REQUESTED", "Demandée"), Map.entry("START_ACCEPTED", "Démarrage accepté"), Map.entry("ACTIVE", "En charge"), Map.entry("STOPPING", "Arrêt en cours"),
+            Map.entry("FAILED", "Échec"), Map.entry("ABANDONED", "Interrompue"));
     static final String DRIVER_STOPPED = "Arrêt par le conducteur";
     static final String AMOUNT_REACHED = "Montant atteint";
     static final String POWER_CUT = "Coupure d'électricité";
