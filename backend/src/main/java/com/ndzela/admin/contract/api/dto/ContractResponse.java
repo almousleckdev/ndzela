@@ -17,6 +17,7 @@ public record ContractResponse(
         LocalDate startDate,
         LocalDate endDate,
         int billableDays,
+        boolean startDayBillable,
         BigDecimal dailyRent,
         BigDecimal deposit,
         BigDecimal totalPrice,
@@ -27,7 +28,8 @@ public record ContractResponse(
         String endReason) {
     public static ContractResponse from(Contract c) {
         return new ContractResponse(c.getId(), c.getContractNumber(), c.getStatus(), c.getDriverId(), c.getVehicleId(), c.getStartDate(), c.getEndDate(), c.getBillableDays(),
-                whole(c.getDailyRent()), whole(c.getDeposit()), whole(c.getTotalPrice()), c.getRevision(), c.getUpdatedAt(), c.getCreatedAt(), c.getEndedAt(), c.getEndReason());
+                c.isStartDayBillable(), whole(c.getDailyRent()), whole(c.getDeposit()), whole(c.getTotalPrice()), c.getRevision(), c.getUpdatedAt(), c.getCreatedAt(), c.getEndedAt(),
+                c.getEndReason());
     }
 
     static BigDecimal whole(BigDecimal amount) {

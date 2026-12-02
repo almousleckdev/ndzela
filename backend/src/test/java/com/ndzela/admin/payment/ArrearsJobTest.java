@@ -133,6 +133,7 @@ class ArrearsJobTest extends AbstractArrearsTest {
     @Test
     void theArrearsListPutsTheMostUnpaidDaysFirstAndLeavesOutInactiveDrivers() throws Exception {
         String other = id(createDriver(manager, DriverJson.create(newVehicle(manager), jdbc.queryForObject("select id::text from training_centers limit 1", String.class))).andExpect(status().isCreated()));
+        jdbc.update("update contracts set start_day_billable = false where driver_id = ?::uuid", other);
         evaluateWhenUnpaidDaysAre(2);
         postJson("/api/v1/payments", "{\"driverId\":\"" + other + "\",\"amount\":23000,\"method\":\"AIRTEL_MONEY\",\"reference\":\"R-OTHER\",\"requestId\":\"" + UUID.randomUUID() + "\"}", manager).andExpect(status().isCreated());
         evaluateWhenUnpaidDaysAre(2);

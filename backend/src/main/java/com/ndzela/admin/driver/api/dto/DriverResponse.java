@@ -46,6 +46,6 @@ public record DriverResponse(
         }
         java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(d.getCountry().getTimezone()));
         java.time.LocalDate until = today.isBefore(contract.endDate()) ? today : contract.endDate();
-        return Math.max(0, contract.billableDays() - com.ndzela.admin.contract.domain.BillingCalendar.billableDaysBetween(contract.startDate(), until));
+        return Math.max(0, contract.billableDays() - com.ndzela.admin.contract.domain.BillingCalendar.billableDaysBetween(contract.startDate(), until, contract.startDayBillable()));
     }
 }

@@ -46,7 +46,7 @@ class DriverAccountDaysTest extends AbstractDriverPayingTest {
 
     @Test
     void aDriverWithNothingOwedStillGetsAnEmptyList() throws Exception {
-        jdbc.update("update contracts set start_date = ?, end_date = ?", java.sql.Date.valueOf(today()), java.sql.Date.valueOf(today().plusDays(300)));
+        jdbc.update("update contracts set start_date = ?, end_date = ?, start_day_billable = false", java.sql.Date.valueOf(today()), java.sql.Date.valueOf(today().plusDays(300)));
 
         assertEquals(0, field("$.days[*]").size());
     }

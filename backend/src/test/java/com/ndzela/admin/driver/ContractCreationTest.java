@@ -5,6 +5,8 @@ import com.ndzela.admin.contract.domain.BillingCalendar;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,23 +25,35 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ContractCreationTest extends AbstractContractTest {
     @Test
     void theEndDateIsTheThousandTwoHundredAndFortyEighthBillableDay() {
-        assertEquals(LocalDate.of(2030, 9, 25), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1248));
-        assertEquals(LocalDate.of(2026, 10, 1), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1));
-        assertEquals(LocalDate.of(2026, 10, 5), BillingCalendar.endDate(LocalDate.of(2026, 10, 3), 1), "a Saturday start: Sunday is skipped");
-        assertEquals(LocalDate.of(2026, 10, 6), BillingCalendar.endDate(LocalDate.of(2026, 10, 3), 2));
+        assertEquals(LocalDate.of(2030, 9, 25), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1248, false));
+        assertEquals(LocalDate.of(2026, 10, 1), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1, false));
+        assertEquals(LocalDate.of(2026, 10, 5), BillingCalendar.endDate(LocalDate.of(2026, 10, 3), 1, false), "a Saturday start: Sunday is skipped");
+        assertEquals(LocalDate.of(2026, 10, 6), BillingCalendar.endDate(LocalDate.of(2026, 10, 3), 2, false));
+    }
+
+    @Test
+    void whenTheStartDayIsBillableItIsCountedAsDayOne() {
+        assertEquals(LocalDate.of(2030, 9, 24), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1248, true), "one day earlier: the start day itself is day 1");
+        assertEquals(LocalDate.of(2026, 9, 30), BillingCalendar.endDate(LocalDate.of(2026, 9, 30), 1, true));
+        assertEquals(LocalDate.of(2026, 10, 5), BillingCalendar.endDate(LocalDate.of(2026, 10, 4), 1, true), "a Sunday start never counts, even as day 1");
     }
 
     @Test
     void creatingADriverOpensAnActiveContractWithTheCarsRent() throws Exception {
+        ZoneId zone = ZoneId.of("Africa/Libreville");
+        boolean halfDay = !OffsetDateTime.now(zone).toLocalTime().isBefore(LocalTime.NOON);
+        long totalPrice = halfDay ? 23000L * 1247 + 11500 : 23000L * 1248;
+
         String vehicle = newVehicle(manager);
         String driver = id(createDriver(manager, DriverJson.create(vehicle, center)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.contract.contractNumber").value("NDZ-00000001")).andExpect(jsonPath("$.contract.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.contract.billableDays").value(1248)).andExpect(jsonPath("$.contract.deposit").value(250000))
-                .andExpect(jsonPath("$.contract.dailyRent").value(23000)).andExpect(jsonPath("$.contract.totalPrice").value(28704000)));
+                .andExpect(jsonPath("$.contract.billableDays").value(1248)).andExpect(jsonPath("$.contract.startDayBillable").value(true))
+                .andExpect(jsonPath("$.contract.deposit").value(250000))
+                .andExpect(jsonPath("$.contract.dailyRent").value(23000)).andExpect(jsonPath("$.contract.totalPrice").value(totalPrice)));
 
-        LocalDate today = LocalDate.now(ZoneId.of("Africa/Libreville"));
+        LocalDate today = LocalDate.now(zone);
         send(get("/api/v1/contracts?driverId=" + driver), viewer).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].startDate").value(today.toString())).andExpect(jsonPath("$[0].endDate").value(BillingCalendar.endDate(today, 1248).toString()));
+                .andExpect(jsonPath("$[0].startDate").value(today.toString())).andExpect(jsonPath("$[0].endDate").value(BillingCalendar.endDate(today, 1248, true).toString()));
         assertEquals(1, auditRows("CONTRACT_CREATED"));
     }
 
@@ -104,9 +118,12 @@ class ContractCreationTest extends AbstractContractTest {
 
     @Test
     void theTermsArePreviewedWithoutCreatingAnything() throws Exception {
+        boolean halfDay = !OffsetDateTime.now(ZoneId.of("Africa/Libreville")).toLocalTime().isBefore(LocalTime.NOON);
+        long totalPrice = halfDay ? 23000L * 1247 + 11500 : 23000L * 1248;
+
         String vehicle = newVehicle(manager);
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager).andExpect(status().isOk())
-                .andExpect(jsonPath("$.billableDays").value(1248)).andExpect(jsonPath("$.totalPrice").value(28704000)).andExpect(jsonPath("$.dailyRent").value(23000));
+                .andExpect(jsonPath("$.billableDays").value(1248)).andExpect(jsonPath("$.totalPrice").value(totalPrice)).andExpect(jsonPath("$.dailyRent").value(23000));
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":0}", manager).andExpect(status().isBadRequest());
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", viewer).andExpect(status().isForbidden());
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", root).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("COUNTRY_REQUIRED"));

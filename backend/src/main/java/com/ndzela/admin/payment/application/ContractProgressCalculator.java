@@ -14,7 +14,7 @@ public final class ContractProgressCalculator {
 
     // The rent days (Monday to Saturday) from the contract's start up to today, never past its end.
     public static int elapsedDays(ContractResponse contract, LocalDate today) {
-        return BillingCalendar.billableDaysBetween(contract.startDate(), today.isBefore(contract.endDate()) ? today : contract.endDate());
+        return BillingCalendar.billableDaysBetween(contract.startDate(), today.isBefore(contract.endDate()) ? today : contract.endDate(), contract.startDayBillable());
     }
 
     public static ContractProgress of(ContractResponse contract, AccountState state, LocalDate today) {

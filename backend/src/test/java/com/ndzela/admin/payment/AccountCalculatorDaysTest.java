@@ -83,6 +83,31 @@ class AccountCalculatorDaysTest extends AbstractAccountCalculatorTest {
         assertEquals(0, sundayAfterNoon.awaitingDays());
     }
 
+    // ADR-0052: a contract whose start day is itself billable, signed before noon, owes a full day for it.
+    @Test
+    void aContractThatBillsItsStartDaySignedBeforeNoonOwesAFullDayToday() {
+        AccountState signedMorning = stateSignedAt("2026-09-30T09:00:00", "2026-09-30T10:00:00");
+        assertEquals(0, signedMorning.days().size());
+        assertEquals(1, signedMorning.awaitingDays(), "today's rent is already open, due tomorrow at noon");
+        assertEquals(0, new BigDecimal("23000").compareTo(signedMorning.awaitingAmount()), "signed before noon: a full day");
+
+        AccountState dueTomorrow = stateSignedAt("2026-09-30T09:00:00", "2026-10-01T12:01:00");
+        assertEquals(1, dueTomorrow.unpaid());
+        assertEquals(0, new BigDecimal("23000").compareTo(dueTomorrow.overdueAmount()));
+    }
+
+    // ADR-0052: signed from noon on, the start day owes only a half day, still due the next day at noon like any other day.
+    @Test
+    void aContractThatBillsItsStartDaySignedFromNoonOnOwesOnlyAHalfDayToday() {
+        AccountState signedAfternoon = stateSignedAt("2026-09-30T13:00:00", "2026-09-30T14:00:00");
+        assertEquals(1, signedAfternoon.awaitingDays(), "today's half-day rent is already payable");
+        assertEquals(0, new BigDecimal("11500").compareTo(signedAfternoon.awaitingAmount()), "signed from noon on: a half day");
+
+        AccountState dueTomorrow = stateSignedAt("2026-09-30T13:00:00", "2026-10-01T12:01:00");
+        assertEquals(1, dueTomorrow.unpaid());
+        assertEquals(0, new BigDecimal("11500").compareTo(dueTomorrow.overdueAmount()));
+    }
+
     @Test
     void theDaysAwaitingTheirDeadlineAreListedWithTheirDate() {
         AccountState state = stateAt("2026-10-01T11:00:00");

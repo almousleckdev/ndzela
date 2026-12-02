@@ -44,7 +44,7 @@ abstract class AbstractDriverPayingTest extends AbstractDriverAppTest {
     protected void withUnpaidDays(int unpaid) throws Exception {
         for (int back = 1; back <= 14; back++) {
             java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Libreville"));
-            jdbc.update("update contracts set start_date = ?, end_date = ?", today.minusDays(back), today.plusDays(300));
+            jdbc.update("update contracts set start_date = ?, end_date = ?, start_day_billable = false", today.minusDays(back), today.plusDays(300));
             java.util.List<Object> amounts = JsonPath.read(asDriver("/api/v1/driver/account", token).andReturn().getResponse().getContentAsString(), "$.options[*].amount");
             int toSettle = amounts.isEmpty() ? 0 : new java.math.BigDecimal(amounts.get(amounts.size() - 1).toString()).divide(RENT, java.math.RoundingMode.HALF_UP).intValue();
             if (toSettle == unpaid) {
@@ -58,7 +58,7 @@ abstract class AbstractDriverPayingTest extends AbstractDriverAppTest {
     protected void withLateDays(int late) throws Exception {
         for (int back = 1; back <= 14; back++) {
             java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Libreville"));
-            jdbc.update("update contracts set start_date = ?, end_date = ?", today.minusDays(back), today.plusDays(300));
+            jdbc.update("update contracts set start_date = ?, end_date = ?, start_day_billable = false", today.minusDays(back), today.plusDays(300));
             if ((Integer) JsonPath.read(asDriver("/api/v1/driver/account", token).andReturn().getResponse().getContentAsString(), "$.unpaidDays") == late) {
                 return;
             }

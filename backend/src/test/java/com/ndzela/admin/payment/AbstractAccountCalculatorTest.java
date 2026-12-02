@@ -12,8 +12,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Shared setup and helpers.
@@ -40,5 +43,15 @@ abstract class AbstractAccountCalculatorTest {
 
     protected static AccountState stateAt(String now, AccountEntry... entries) {
         return stateAt(now, List.of(), List.of(entries));
+    }
+
+    protected static OffsetDateTime createdAt(String local) {
+        return LocalDateTime.parse(local).atZone(ZONE).toOffsetDateTime();
+    }
+
+    // A contract whose start day is billable (ADR-0052), signed at `signedAt`; `now` is when the account is read.
+    protected static AccountState stateSignedAt(String signedAt, String now) {
+        return AccountCalculator.compute(new AccountInput(START, START.plusDays(2000), null, RENT, List.of(), List.of(), List.of(), ZONE, at(now),
+                Set.of(), Map.of(), createdAt(signedAt), true));
     }
 }

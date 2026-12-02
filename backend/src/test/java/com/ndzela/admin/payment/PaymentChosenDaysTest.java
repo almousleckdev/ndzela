@@ -29,7 +29,7 @@ class PaymentChosenDaysTest extends AbstractPaymentApiTest {
 
     @BeforeEach
     void startedLongAgo() {
-        jdbc.update("update contracts set start_date = current_date - 30, end_date = current_date + 300");
+        jdbc.update("update contracts set start_date = current_date - 30, end_date = current_date + 300, start_day_billable = false");
     }
 
     private ResultActions payDays(List<String> days, Object amount, UUID requestId) throws Exception {

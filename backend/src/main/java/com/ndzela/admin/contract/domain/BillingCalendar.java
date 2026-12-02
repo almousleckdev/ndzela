@@ -8,10 +8,10 @@ public final class BillingCalendar {
 
     private BillingCalendar() {}
 
-    // The rent days (every day but Sunday) after `startExclusive` up to and including `endInclusive`.
-    public static int billableDaysBetween(LocalDate startExclusive, LocalDate endInclusive) {
+    // The rent days (every day but Sunday) up to and including `endInclusive`, from `start` itself when `startInclusive`, otherwise from the day after it.
+    public static int billableDaysBetween(LocalDate start, LocalDate endInclusive, boolean startInclusive) {
         int counted = 0;
-        for (LocalDate day = startExclusive.plusDays(1); !day.isAfter(endInclusive); day = day.plusDays(1)) {
+        for (LocalDate day = startInclusive ? start : start.plusDays(1); !day.isAfter(endInclusive); day = day.plusDays(1)) {
             if (day.getDayOfWeek() != DayOfWeek.SUNDAY) {
                 counted++;
             }
@@ -19,8 +19,8 @@ public final class BillingCalendar {
         return counted;
     }
 
-    public static LocalDate endDate(LocalDate start, int billableDays) {
-        LocalDate day = start;
+    public static LocalDate endDate(LocalDate start, int billableDays, boolean startInclusive) {
+        LocalDate day = startInclusive ? start.minusDays(1) : start;
         int counted = 0;
         while (counted < billableDays) {
             day = day.plusDays(1);

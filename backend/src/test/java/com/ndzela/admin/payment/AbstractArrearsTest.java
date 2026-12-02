@@ -33,6 +33,7 @@ abstract class AbstractArrearsTest extends AbstractDriverTest {
     @BeforeEach
     void arrearsSetup() throws Exception {
         driver = id(createDriver(manager, DriverJson.create(newVehicle(manager), newCenter(manager, "NDZELA"))).andExpect(status().isCreated()));
+        jdbc.update("update contracts set start_day_billable = false");
         LocalDate day = LocalDate.now(ZONE).plusDays(1);
         while (day.getDayOfWeek() == DayOfWeek.SUNDAY) {
             day = day.plusDays(1);

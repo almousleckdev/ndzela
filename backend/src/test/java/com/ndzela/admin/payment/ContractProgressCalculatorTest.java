@@ -20,8 +20,12 @@ class ContractProgressCalculatorTest {
     private static final LocalDate START = LocalDate.of(2026, 10, 15);
 
     private static ContractResponse contract() {
+        return contract(false);
+    }
+
+    private static ContractResponse contract(boolean startDayBillable) {
         return new ContractResponse(UUID.randomUUID(), "NDZ-1", ContractStatus.ACTIVE, UUID.randomUUID(), UUID.randomUUID(), START, LocalDate.of(2030, 10, 10), 1248,
-                new BigDecimal("23000"), new BigDecimal("500000"), new BigDecimal("28704000"), 0, null, null, null, null);
+                startDayBillable, new BigDecimal("23000"), new BigDecimal("500000"), new BigDecimal("28704000"), 0, null, null, null, null);
     }
 
     private static AccountState state(int onTime, int late, int unpaid, String paid, String waived) {
@@ -37,6 +41,14 @@ class ContractProgressCalculatorTest {
         assertEquals(1248, progress.totalDays());
         assertEquals(8, progress.elapsedDays());
         assertEquals(1240, progress.daysLeft());
+    }
+
+    @Test
+    void whenTheStartDayIsBillableItCountsAsTheFirstElapsedDay() {
+        // START (Oct 15, Thu) counts as day 1 when the contract bills its own start day
+        ContractProgress progress = ContractProgressCalculator.of(contract(true), state(0, 0, 0, "0", "0"), START);
+
+        assertEquals(1, progress.elapsedDays());
     }
 
     @Test

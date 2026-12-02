@@ -1,0 +1,1 @@
+ALTER TABLE contracts ADD COLUMN start_day_billable BOOLEAN NOT NULL DEFAULT FALSE;

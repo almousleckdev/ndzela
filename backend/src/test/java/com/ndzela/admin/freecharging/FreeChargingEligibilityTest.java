@@ -175,7 +175,7 @@ class FreeChargingEligibilityTest extends AbstractFreeChargingTest {
     }
 
     private void saturdayIsTheFirstRentDay() {
-        jdbc.update("update contracts set start_date = date '2026-11-20', end_date = date '2027-11-20' where driver_id = ?", linkedDriver);
+        jdbc.update("update contracts set start_date = date '2026-11-20', end_date = date '2027-11-20', start_day_billable = false where driver_id = ?", linkedDriver);
     }
 
     private void saturdayRentPaid() {

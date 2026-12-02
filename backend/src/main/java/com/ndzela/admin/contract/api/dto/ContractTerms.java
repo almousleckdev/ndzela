@@ -9,13 +9,20 @@ import java.time.LocalDate;
 
 // The financial terms of a contract before it exists
 public record ContractTerms(LocalDate startDate, LocalDate endDate, int billableDays, BigDecimal dailyRent, BigDecimal deposit, BigDecimal totalPrice) {
-    // The standard 1 248 billable days from the start; the deposit must be a positive whole amount.
+    // The standard 1 248 billable days from the start (not billing the start day itself); the deposit must be a positive whole amount.
     public static ContractTerms of(LocalDate start, BigDecimal dailyRent, BigDecimal deposit) {
+        return of(start, dailyRent, deposit, false, false);
+    }
+
+    // `startDayBillable`: the start day itself counts as day 1 (new contracts only, ADR-0052). `startDayHalf`: that start day is a half day (signed from noon on).
+    public static ContractTerms of(LocalDate start, BigDecimal dailyRent, BigDecimal deposit, boolean startDayBillable, boolean startDayHalf) {
         if (deposit == null || deposit.signum() <= 0 || deposit.stripTrailingZeros().scale() > 0) {
             throw new BusinessRuleViolationException("DEPOSIT_INVALID", "The deposit must be a positive whole amount.");
         }
         BigDecimal rent = dailyRent.setScale(0, RoundingMode.HALF_UP);
         int days = BillingCalendar.CONTRACT_DAYS;
-        return new ContractTerms(start, BillingCalendar.endDate(start, days), days, rent, deposit.setScale(0), rent.multiply(BigDecimal.valueOf(days)));
+        BigDecimal full = rent.multiply(BigDecimal.valueOf(days));
+        BigDecimal total = startDayBillable && startDayHalf ? full.subtract(rent.divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP)) : full;
+        return new ContractTerms(start, BillingCalendar.endDate(start, days, startDayBillable), days, rent, deposit.setScale(0), total);
     }
 }

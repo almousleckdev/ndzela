@@ -52,7 +52,8 @@ public class AccountService {
         return AccountCalculator.compute(new AccountInput(contract.startDate(), contract.endDate(),
                 contract.endedAt() == null ? null : contract.endedAt().atZoneSameInstant(zone).toLocalDate(), contract.dailyRent(), leaves, declared, entries, zone, now,
                 cancelledDays.findAllByContractIdOrderByBusinessDayAsc(contract.id()).stream().map(CancelledDay::getBusinessDay).collect(java.util.stream.Collectors.toSet()),
-                rescheduledDays.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().collect(java.util.stream.Collectors.toMap(RescheduledDay::getOriginalDay, RescheduledDay::getNewDay))));
+                rescheduledDays.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().collect(java.util.stream.Collectors.toMap(RescheduledDay::getOriginalDay, RescheduledDay::getNewDay)),
+                contract.createdAt(), contract.startDayBillable()));
     }
 
     @Transactional

@@ -51,7 +51,8 @@ public final class AccountCalculator {
         LocalDate today = in.now().atZone(in.zone()).toLocalDate();
         LocalDate last = min(in.contractEnd(), in.endedOn() == null ? today : in.endedOn(), today);
         List<LocalDate> rentDays = new ArrayList<>();
-        for (LocalDate day = in.contractStart().plusDays(1); !day.isAfter(last); day = day.plusDays(1)) {
+        LocalDate firstRentDay = in.startDayBillable() ? in.contractStart() : in.contractStart().plusDays(1);
+        for (LocalDate day = firstRentDay; !day.isAfter(last); day = day.plusDays(1)) {
             if (day.getDayOfWeek() == DayOfWeek.SUNDAY || onLeave(in.leaves(), day) || in.cancelledDays().contains(day) || in.pushedDays().containsKey(day)) {
                 continue;
             }
@@ -161,7 +162,15 @@ public final class AccountCalculator {
                 return incident.kind() == DayIncidentKind.STOP ? BigDecimal.ZERO : in.dailyRent().divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
             }
         }
+        // The contract's own start day (when it is billable, ADR-0052) is a half day when signed from noon on.
+        if (in.startDayBillable() && day.equals(in.contractStart()) && isAfterNoonAtSigning(in)) {
+            return in.dailyRent().divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
+        }
         return in.dailyRent();
+    }
+
+    private static boolean isAfterNoonAtSigning(AccountInput in) {
+        return !in.contractCreatedAt().atZoneSameInstant(in.zone()).toLocalTime().isBefore(DEADLINE);
     }
 
     // The rent of a day is due the next day at noon (Saturday's on Sunday), though it can be paid from midnight of its own day

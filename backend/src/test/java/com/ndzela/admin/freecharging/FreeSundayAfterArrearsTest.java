@@ -45,7 +45,7 @@ class FreeSundayAfterArrearsTest extends AbstractFreeChargingTest {
 
     // Rent days Thursday, Friday and Saturday: due Friday, Saturday and Sunday at 12:00, so three are late on Sunday afternoon.
     private void threeRentDaysBeforeSunday() {
-        jdbc.update("update contracts set start_date = date '2026-11-18', end_date = date '2027-11-18' where driver_id = ?", linkedDriver);
+        jdbc.update("update contracts set start_date = date '2026-11-18', end_date = date '2027-11-18', start_day_billable = false where driver_id = ?", linkedDriver);
     }
 
     private void payEveryDayAt(String localDateTime) {

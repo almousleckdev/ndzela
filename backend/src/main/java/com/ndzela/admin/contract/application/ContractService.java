@@ -26,7 +26,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -47,16 +49,29 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public ContractTerms preview(UUID vehicleId, BigDecimal deposit) {
+        return preview(vehicleId, deposit, Instant.now());
+    }
+
+    // Testable overload: the noon cutoff (ADR-0052) is decided from `now`, never read from the clock directly.
+    ContractTerms preview(UUID vehicleId, BigDecimal deposit, Instant now) {
         UUID countryId = TenantHolder.requireCountry();
-        requireTemplate(country(countryId));
-        return ContractTerms.of(today(countryId), vehicleService.get(vehicleId).dailyRent(), deposit);
+        Country country = country(countryId);
+        requireTemplate(country);
+        ZoneId zone = ZoneId.of(country.getTimezone());
+        return ContractTerms.of(today(now, zone), vehicleService.get(vehicleId).dailyRent(), deposit, true, afterNoon(now, zone));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public ContractResponse open(ContractSeed seed) {
+        return open(seed, Instant.now());
+    }
+
+    // Testable overload: the noon cutoff (ADR-0052) is decided from `now`, never read from the clock directly.
+    ContractResponse open(ContractSeed seed, Instant now) {
         Country country = country(seed.countryId());
         requireTemplate(country);
-        ContractTerms terms = ContractTerms.of(today(seed.countryId()), seed.dailyRent(), seed.deposit());
+        ZoneId zone = ZoneId.of(country.getTimezone());
+        ContractTerms terms = ContractTerms.of(today(now, zone), seed.dailyRent(), seed.deposit(), true, afterNoon(now, zone));
         Contract contract = Contract.builder()
                 .contractNumber(numbering.next(country))
                 .driverId(seed.driverId())
@@ -64,6 +79,7 @@ public class ContractService {
                 .status(ContractStatus.ACTIVE)
                 .templateVersion(country.getContractTemplate())
                 .startDate(terms.startDate()).endDate(terms.endDate()).billableDays(terms.billableDays())
+                .startDayBillable(true)
                 .dailyRent(terms.dailyRent()).deposit(terms.deposit()).totalPrice(terms.totalPrice())
                 .snapshot(write(seed.snapshot().withBailleur(bailleur(country))))
                 .createdBy(Actor.name())
@@ -122,7 +138,7 @@ public class ContractService {
     public ContractResponse reschedule(UUID contractId, LocalDate newStart) {
         Contract contract = loadActive(contractId);
         LocalDate previous = contract.getStartDate();
-        ContractTerms terms = ContractTerms.of(newStart, contract.getDailyRent(), contract.getDeposit());
+        ContractTerms terms = ContractTerms.of(newStart, contract.getDailyRent(), contract.getDeposit(), contract.isStartDayBillable(), false);
         contract.setStartDate(terms.startDate());
         contract.setEndDate(terms.endDate());
         touch(contract);
@@ -234,7 +250,12 @@ public class ContractService {
         }
     }
 
-    private LocalDate today(UUID countryId) {
-        return LocalDate.now(ZoneId.of(country(countryId).getTimezone()));
+    private static LocalDate today(Instant now, ZoneId zone) {
+        return now.atZone(zone).toLocalDate();
+    }
+
+    // Noon is the cutoff decided for the contract's start day (ADR-0052): before it, a full day; from it on, a half day.
+    private static boolean afterNoon(Instant now, ZoneId zone) {
+        return !now.atZone(zone).toLocalTime().isBefore(LocalTime.NOON);
     }
 }

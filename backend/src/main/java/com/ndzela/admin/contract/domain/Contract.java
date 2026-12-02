@@ -48,6 +48,9 @@ public class Contract extends TenantOwned {
     @Column(name = "billable_days", nullable = false)
     private int billableDays;
 
+    @Column(name = "start_day_billable", nullable = false)
+    private boolean startDayBillable;
+
     @Column(name = "daily_rent", nullable = false)
     private BigDecimal dailyRent;
 

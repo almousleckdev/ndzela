@@ -22,7 +22,7 @@ class PaymentHistoryDaysTest extends AbstractDriverTest {
     @BeforeEach
     void paidOnce() throws Exception {
         driver = id(createDriver(manager, DriverJson.create(newVehicle(manager), newCenter(manager, "NDZELA"))).andExpect(status().isCreated()));
-        jdbc.update("update contracts set start_date = current_date - 30, end_date = current_date + 300");
+        jdbc.update("update contracts set start_date = current_date - 30, end_date = current_date + 300, start_day_billable = false");
         String body = "{\"driverId\":\"" + driver + "\",\"amount\":23000,\"method\":\"AIRTEL_MONEY\",\"reference\":\"REF-" + UUID.randomUUID() + "\",\"requestId\":\"" + UUID.randomUUID() + "\"}";
         postJson("/api/v1/payments", body, manager).andExpect(status().isCreated());
     }
