@@ -111,6 +111,24 @@ class DayIncidentApiTest extends AbstractDriverTest {
         assertEquals(1, rows("select count(*) from day_incidents where cause = 'LATE_SIGNING'"));
     }
 
+    // ADR-0052: a contract that bills its own start day can have an incident declared on that day; one that does not, still cannot.
+    @Test
+    void aHalfDayCanBeGrantedOnTheContractsOwnStartDayWhenItBillsItsStartDay() throws Exception {
+        String other = id(createDriver(manager, DriverJson.create(newVehicle(manager), newCenter(manager, "NDZELA2"))).andExpect(status().isCreated()));
+        LocalDate startDate = LocalDate.now(ZONE);
+
+        declareFor(other, startDate, "HALF_DAY", "OTHER", null, "Contrat signé tard").andExpect(status().isCreated());
+        assertEquals(1, rows("select count(*) from day_incidents where driver_id = ?::uuid", other));
+
+        jdbc.update("delete from day_incidents where driver_id = ?::uuid", other);
+        jdbc.update("update contracts set start_day_billable = false where driver_id = ?::uuid", other);
+        declareFor(other, startDate, "STOP", "OTHER", null, "x").andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DAY_OUT_OF_CONTRACT"));
+    }
+
+    private ResultActions declareFor(String driverId, LocalDate day, String kind, String cause, Integer hours, String note) throws Exception {
+        return postJson("/api/v1/drivers/" + driverId + "/incidents", body(day, kind, cause, hours, note), admin);
+    }
+
     @Test
     void onlyTheHolderOfTheIncidentPermissionCanDeclare() throws Exception {
         declare(manager, pastRentDay, "HALF_DAY", "ELECTRICITY", 5, null).andExpect(status().isForbidden());

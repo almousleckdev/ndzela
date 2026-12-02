@@ -85,8 +85,11 @@ public class DayIncidentService {
     private static void validate(DeclareIncidentRequest request, ContractResponse contract, LocalDate today) {
         LocalDate ahead = today.plusDays(MAX_DAYS_AHEAD);
         LocalDate last = contract.endDate().isBefore(ahead) ? contract.endDate() : ahead;
-        if (!request.day().isAfter(contract.startDate()) || request.day().isAfter(last)) {
-            throw new BusinessRuleViolationException("DAY_OUT_OF_CONTRACT", "The first billed day is the day after the contract starts; the day must be that day or later, and at most " + MAX_DAYS_AHEAD + " days ahead.");
+        // The first billed day is the contract's own start date when it bills it (ADR-0052), otherwise the day after.
+        LocalDate firstBillable = contract.startDayBillable() ? contract.startDate() : contract.startDate().plusDays(1);
+        if (request.day().isBefore(firstBillable) || request.day().isAfter(last)) {
+            throw new BusinessRuleViolationException("DAY_OUT_OF_CONTRACT", "The first billed day is " + (contract.startDayBillable() ? "the contract's start date" : "the day after the contract starts")
+                    + "; the day must be that day or later, and at most " + MAX_DAYS_AHEAD + " days ahead.");
         }
         if (request.day().getDayOfWeek() == DayOfWeek.SUNDAY) {
             throw new BusinessRuleViolationException("DAY_NOT_BILLABLE", "Sunday is a rest day: no rent is due.");
