@@ -14,7 +14,7 @@ import { useAsync } from "@/hooks/use-async";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { useCountrySelectionStore } from "@/features/tenancy/store/country-selection.store";
 import { getErrorMessage } from "@/lib/errors";
-import { formatFcfa } from "@/lib/money";
+import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { RequirePermission } from "@/features/access/components/require-permission";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
@@ -119,10 +119,10 @@ function DriverDetailContent({ id }: { id: string }) {
             <Rows rows={[
               ["Numéro", d.contract.contractNumber],
               ["Début", date(d.contract.startDate)],
-              ["Fin prévue", date(d.contract.endDate)],
+              ["Fin prévue", d.contract.endDate ? date(d.contract.endDate) : "-"],
               ["Loyer journalier", formatFcfa(d.contract.dailyRent)],
               ["Caution", formatFcfa(d.contract.deposit)],
-              ["Prix total du véhicule", formatFcfa(d.contract.totalPrice)],
+              ["Prix total du véhicule", formatFcfaOrDash(d.contract.totalPrice)],
               ["Révision", d.contract.revision === 0 ? "Contrat d'origine" : `Mis à jour ${d.contract.revision} fois`],
             ]} />
             {can(PERMISSIONS.CONTRACTS_READ) && <div className="mt-4"><Link href={`/contracts/${d.contract.id}`}><Button variant="outline">Voir et imprimer le contrat</Button></Link></div>}

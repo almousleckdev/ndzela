@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/card";
-import { formatFcfa } from "@/lib/money";
+import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { DetailRows } from "@/features/vehicles/components/detail-rows";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
@@ -49,12 +49,12 @@ export function VehicleRentalCard({ driver, rent }: { driver: Driver | null | un
         ["Contrat", can(PERMISSIONS.CONTRACTS_READ) ? <Link key="c" href={`/contracts/${c.id}`} className="text-primary hover:underline">{c.contractNumber}</Link> : c.contractNumber],
         ["Statut du contrat", CONTRACT_STATUS[c.status] ?? c.status],
         ["Début", date(c.startDate)],
-        ["Fin prévue", date(c.endDate)],
+        ["Fin prévue", c.endDate ? date(c.endDate) : "-"],
         ["Jours payés", `${driver.arrears.paidDays} sur ${c.billableDays}`],
         ["Jours restants", String(driver.arrears.daysLeft)],
         ["Loyer journalier", formatFcfa(c.dailyRent)],
         ["Caution", formatFcfa(c.deposit)],
-        ["Prix total", formatFcfa(c.totalPrice)],
+        ["Prix total", formatFcfaOrDash(c.totalPrice)],
       ]} />
     </Card>
   );

@@ -36,3 +36,10 @@ describe("ContractProgressBlock", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 });
+
+describe("ContractProgressBlock, open-ended contract (Mali car or moto)", () => {
+  it("shows a dash for the remaining amount, never 0 FCFA (there is no fixed total)", () => {
+    render(<ContractProgressBlock progress={{ ...progress, totalPrice: null, remainingAmount: null }} />);
+    expect(screen.getByText("Reste à régler").nextSibling).toHaveTextContent("-");
+  });
+});

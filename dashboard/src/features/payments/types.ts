@@ -69,9 +69,10 @@ export interface ContractProgress {
   daysLeft: number;
   paidDays: number;
   unpaidDays: number;
-  totalPrice: number;
+  // Null for an open-ended contract (Mali car or moto): there is no fixed total to measure against.
+  totalPrice: number | null;
   paidAmount: number;
-  remainingAmount: number;
+  remainingAmount: number | null;
   deposit: number;
 }
 

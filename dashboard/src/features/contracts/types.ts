@@ -1,10 +1,12 @@
 export interface ContractTerms {
   startDate: string;
-  endDate: string;
+  // Null for an open-ended contract (Mali car or moto): it is tacitly renewed day to day, with no fixed end.
+  endDate: string | null;
   billableDays: number;
   dailyRent: number;
   deposit: number;
-  totalPrice: number;
+  // Null alongside endDate, for the same reason: there is no fixed total to compute.
+  totalPrice: number | null;
 }
 
 export interface Contract extends ContractTerms {

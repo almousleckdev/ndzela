@@ -1,15 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
-import { formatFcfa } from "@/lib/money";
+import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { ContractRecap } from "@/features/contracts/components/contract-recap";
 import type { Contract } from "@/features/contracts/types";
 import type { DriverFormValues } from "@/features/drivers/schemas/driver";
+import type { Vehicle } from "@/features/vehicles/types";
 
 interface ContractStepProps {
   form: UseFormReturn<DriverFormValues>;
+  // The vehicle currently chosen in the car-selection step, to shape the deposit field below.
+  vehicle?: Vehicle | null;
   // Present when editing a driver who has an active contract
   existing?: Contract;
   updateExisting?: boolean;
@@ -21,16 +25,33 @@ interface ContractStepProps {
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
+// Mali's moto deposit is server-fixed at this amount; Mali's car has no deposit at all. Either way the
+// server never trusts a client-sent deposit for Mali, so a hidden/fixed field only needs a valid,
+// harmless value for the form's own validation.
+const MALI_MOTO_DEPOSIT = "23700";
+const NO_DEPOSIT_PLACEHOLDER = "1";
+
+function depositMode(vehicle?: Vehicle | null): "editable" | "fixed" | "hidden" {
+  if (!vehicle || vehicle.country?.code !== "ML") return "editable";
+  return vehicle.vehicleType === "MOTO" ? "fixed" : "hidden";
+}
+
 // Step 4.
-export function ContractStep({ form, existing, updateExisting, onToggleUpdate, startDate, onStartDateChange }: ContractStepProps) {
-  const { register, formState, watch } = form;
+export function ContractStep({ form, vehicle, existing, updateExisting, onToggleUpdate, startDate, onStartDateChange }: ContractStepProps) {
+  const { register, formState, watch, setValue } = form;
+  const mode = depositMode(vehicle);
+
+  useEffect(() => {
+    if (mode === "fixed") setValue("contract.deposit", MALI_MOTO_DEPOSIT, { shouldValidate: true });
+    else if (mode === "hidden") setValue("contract.deposit", NO_DEPOSIT_PLACEHOLDER, { shouldValidate: true });
+  }, [mode, setValue]);
 
   if (existing) {
     const rows: [string, string][] = [
       ["Numéro", existing.contractNumber],
-      ["Fin prévue", day(existing.endDate)],
+      ["Fin prévue", existing.endDate ? day(existing.endDate) : "-"],
       ["Loyer journalier", formatFcfa(existing.dailyRent)],
-      ["Prix total du véhicule", formatFcfa(existing.totalPrice)],
+      ["Prix total du véhicule", formatFcfaOrDash(existing.totalPrice)],
       ["Révision", existing.revision === 0 ? "Contrat d'origine" : `Mis à jour ${existing.revision} fois`],
     ];
     return (
@@ -44,8 +65,11 @@ export function ContractStep({ form, existing, updateExisting, onToggleUpdate, s
           hint={`Début actuel : ${day(existing.startDate)}. Modifiable seulement tant qu'aucun paiement, abandon de loyer ou incident n'est enregistré ; la date de fin suit (1 248 jours ouvrés).`} />
         <Checkbox label="Mettre à jour le contrat avec ces informations" description="Les informations du chauffeur et du véhicule imprimées dans le contrat sont remplacées par les valeurs actuelles. Le numéro, les dates et le loyer ne changent pas."
           checked={Boolean(updateExisting)} onChange={(event) => onToggleUpdate?.(event.target.checked)} />
-        {updateExisting && (
+        {updateExisting && mode === "editable" && (
           <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Modifiez-la seulement si elle a changé." error={formState.errors.contract?.deposit?.message} {...register("contract.deposit")} />
+        )}
+        {updateExisting && mode === "fixed" && (
+          <FormField label="Caution (FCFA)" inputMode="numeric" disabled value={MALI_MOTO_DEPOSIT} hint="Fixée par le contrat moto, non modifiable." />
         )}
         <p className="text-xs text-slate-500">Après l&apos;enregistrement, le contrat mis à jour s&apos;affiche pour impression.</p>
       </div>
@@ -54,8 +78,13 @@ export function ContractStep({ form, existing, updateExisting, onToggleUpdate, s
 
   return (
     <div className="space-y-6">
-      <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Dépôt de garantie versé par le chauffeur. Le loyer journalier est celui du véhicule et ne peut pas être modifié."
-        error={formState.errors.contract?.deposit?.message} {...register("contract.deposit")} />
+      {mode === "editable" && (
+        <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Dépôt de garantie versé par le chauffeur. Le loyer journalier est celui du véhicule et ne peut pas être modifié."
+          error={formState.errors.contract?.deposit?.message} {...register("contract.deposit")} />
+      )}
+      {mode === "fixed" && (
+        <FormField label="Caution (FCFA)" inputMode="numeric" disabled value={MALI_MOTO_DEPOSIT} hint="Caution fixée par le contrat moto, non modifiable." />
+      )}
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Récapitulatif financier</h3>
         <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} />

@@ -35,7 +35,7 @@ export function DriverHistoryCard({ driverId }: { driverId: string }) {
               </div>
               <p className="text-slate-700">{vehicle ? `${vehicle.fleetNumber} · ${vehicle.brand} ${vehicle.model} · ${vehicle.plate}` : "Véhicule indisponible"}</p>
               <p className="text-xs text-slate-500">
-                Du {date(contract.startDate)} {contract.endedAt ? `au ${date(contract.endedAt)}` : `(fin prévue ${date(contract.endDate)})`} · loyer {formatFcfa(contract.dailyRent)}
+                Du {date(contract.startDate)} {contract.endedAt ? `au ${date(contract.endedAt)}` : contract.endDate ? `(fin prévue ${date(contract.endDate)})` : "(contrat ouvert, sans date de fin)"} · loyer {formatFcfa(contract.dailyRent)}
                 {contract.endReason ? ` · motif : ${contract.endReason}` : ""}
               </p>
             </li>

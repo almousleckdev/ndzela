@@ -1,4 +1,4 @@
-import { formatFcfa } from "@/lib/money";
+import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import type { ContractProgress } from "@/features/payments/types";
 
 const days = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/ /g, " ");
@@ -10,7 +10,7 @@ export function ContractProgressBlock({ progress: p }: { progress: ContractProgr
     { label: "Jours payés", value: `${days(p.paidDays)} / ${days(p.elapsedDays)}` },
     { label: "Jours impayés", value: days(p.unpaidDays) },
     { label: "Total payé", value: formatFcfa(p.paidAmount) },
-    { label: "Reste à régler", value: formatFcfa(p.remainingAmount) },
+    { label: "Reste à régler", value: formatFcfaOrDash(p.remainingAmount) },
   ];
   return (
     <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-4">

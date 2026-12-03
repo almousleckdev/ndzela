@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAsync } from "@/hooks/use-async";
 import { useDebounced } from "@/hooks/use-debounced";
 import { getErrorMessage } from "@/lib/errors";
-import { formatFcfa } from "@/lib/money";
+import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { depositSchema } from "@/features/contracts/schemas";
 import { contractsService } from "@/features/contracts/services/contracts.service";
 
@@ -25,9 +25,9 @@ export function ContractRecap({ vehicleId, deposit }: { vehicleId: string; depos
   const rows: [string, string][] = [
     ["Date de début", day(t.startDate)],
     ["Durée", `${t.billableDays.toLocaleString("fr-FR")} jours facturables (lundi au samedi)`],
-    ["Date de fin prévue", day(t.endDate)],
+    ["Date de fin prévue", t.endDate ? day(t.endDate) : "-"],
     ["Loyer journalier", formatFcfa(t.dailyRent)],
-    ["Prix total du véhicule", formatFcfa(t.totalPrice)],
+    ["Prix total du véhicule", formatFcfaOrDash(t.totalPrice)],
     ["Caution versée", formatFcfa(t.deposit)],
   ];
   return (
