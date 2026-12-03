@@ -39,9 +39,10 @@ public record DriverResponse(
                 d.getLoginLockedUntil() != null && d.getLoginLockedUntil().isAfter(OffsetDateTime.now()), d.getCreatedAt());
     }
 
-    // The rent days left until the contract ends (Sundays are rest days), counted in the country's own time.
+    // The rent days left until the contract ends (Sundays are rest days), counted in the country's own time;
+    // an open-ended contract (Mali's) has no end, so there is nothing left to count down.
     private static int daysLeft(Driver d, ContractResponse contract) {
-        if (contract == null) {
+        if (contract == null || contract.endDate() == null) {
             return 0;
         }
         java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(d.getCountry().getTimezone()));

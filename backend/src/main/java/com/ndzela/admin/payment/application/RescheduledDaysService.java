@@ -47,6 +47,9 @@ public class RescheduledDaysService {
         if (contract == null) {
             throw new BusinessRuleViolationException("NO_ACTIVE_CONTRACT", "This driver has no active contract.");
         }
+        if (contract.endDate() == null) {
+            throw new BusinessRuleViolationException("CONTRACT_HAS_NO_END", "This contract has no end date to reschedule against.");
+        }
         List<PayableDay> picked = ChosenDays.pick(accounts.state(driver.countryId(), contract, Instant.now()), days);
         String why = reason.trim();
         LocalDate last = rescheduled.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().map(RescheduledDay::getNewDay).max(LocalDate::compareTo)

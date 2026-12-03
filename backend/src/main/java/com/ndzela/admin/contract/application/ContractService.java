@@ -9,6 +9,7 @@ import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.api.dto.ContractTerms;
 import com.ndzela.admin.contract.application.model.ContractSeed;
 import com.ndzela.admin.contract.domain.Contract;
+import com.ndzela.admin.contract.domain.ContractKind;
 import com.ndzela.admin.contract.domain.ContractRepository;
 import com.ndzela.admin.contract.domain.snapshot.ContractSnapshot;
 import com.ndzela.admin.contract.domain.ContractStatus;
@@ -58,7 +59,19 @@ public class ContractService {
         Country country = country(countryId);
         requireTemplate(country);
         ZoneId zone = ZoneId.of(country.getTimezone());
-        return ContractTerms.of(today(now, zone), vehicleService.get(vehicleId).dailyRent(), deposit, true, afterNoon(now, zone));
+        var vehicle = vehicleService.get(vehicleId);
+        ContractKind kind = ContractKinds.resolve(country.getCode(), vehicle.vehicleType());
+        return termsOf(kind, today(now, zone), vehicle.dailyRent(), deposit, afterNoon(now, zone));
+    }
+
+    // The financial shape of the contract: Gabon's staff-entered fixed-term deposit, or Mali's open-ended,
+    // server-fixed one (the caller-supplied deposit is never trusted for Mali).
+    private static ContractTerms termsOf(ContractKind kind, LocalDate start, BigDecimal dailyRent, BigDecimal deposit, boolean startDayHalf) {
+        return switch (kind) {
+            case GABON_CAR -> ContractTerms.of(start, dailyRent, deposit, true, startDayHalf);
+            case MALI_CAR -> ContractTerms.openEnded(start, dailyRent, BigDecimal.ZERO);
+            case MALI_MOTO -> ContractTerms.openEnded(start, dailyRent, new BigDecimal("23700"));
+        };
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -71,14 +84,17 @@ public class ContractService {
         Country country = country(seed.countryId());
         requireTemplate(country);
         ZoneId zone = ZoneId.of(country.getTimezone());
-        ContractTerms terms = ContractTerms.of(today(now, zone), seed.dailyRent(), seed.deposit(), true, afterNoon(now, zone));
+        var vehicleType = vehicleService.get(seed.vehicleId()).vehicleType();
+        ContractKind kind = ContractKinds.resolve(country.getCode(), vehicleType);
+        ContractTerms terms = termsOf(kind, today(now, zone), seed.dailyRent(), seed.deposit(), afterNoon(now, zone));
         Contract contract = Contract.builder()
                 .contractNumber(numbering.next(country))
                 .driverId(seed.driverId())
                 .vehicleId(seed.vehicleId())
                 .status(ContractStatus.ACTIVE)
-                .templateVersion(country.getContractTemplate())
+                .templateVersion(ContractKinds.templateOf(kind))
                 .startDate(terms.startDate()).endDate(terms.endDate()).billableDays(terms.billableDays())
+                .ownershipStreakStartedAt(terms.startDate())
                 .startDayBillable(true)
                 .dailyRent(terms.dailyRent()).deposit(terms.deposit()).totalPrice(terms.totalPrice())
                 .snapshot(write(seed.snapshot().withBailleur(bailleur(country))))
@@ -191,6 +207,26 @@ public class ContractService {
         });
     }
 
+    // Mali moto: arrears reached RED, so the unbroken-payment streak towards ownership transfer restarts.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void resetOwnershipStreak(UUID contractId, LocalDate today) {
+        Contract contract = loadActive(contractId);
+        contract.setOwnershipStreakStartedAt(today);
+        contracts.save(contract);
+        audit.record("CONTRACT_OWNERSHIP_STREAK_RESET", "CONTRACT", contract.getId().toString(), contract.getContractNumber(), contract.getCountryId(), "reset at " + today);
+    }
+
+    // Mali moto: 18 unbroken months of payment reached — the driver now owns the vehicle.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void completeWithOwnershipTransfer(UUID contractId) {
+        Contract contract = loadActive(contractId);
+        contract.setStatus(ContractStatus.COMPLETED);
+        contract.setEndedAt(OffsetDateTime.now());
+        contracts.save(contract);
+        audit.record("CONTRACT_OWNERSHIP_TRANSFERRED", "CONTRACT", contract.getId().toString(), contract.getContractNumber(), contract.getCountryId(),
+                "transfert de propriété : 18 mois de paiement sans rupture");
+    }
+
     @Transactional(readOnly = true)
     public List<ContractResponse> ofDriver(UUID driverId) {
         return contracts.findAllByDriverIdOrderByCreatedAtDescIdDesc(driverId).stream().map(ContractResponse::from).toList();
@@ -245,7 +281,7 @@ public class ContractService {
     }
 
     private static void requireTemplate(Country country) {
-        if (country.getContractTemplate() == null || country.getContractPrefix() == null) {
+        if (country.getContractPrefix() == null) {
             throw new BusinessRuleViolationException("CONTRACT_TEMPLATE_UNAVAILABLE", "There is no contract template for this country yet.");
         }
     }

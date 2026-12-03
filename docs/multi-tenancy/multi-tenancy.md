@@ -4,12 +4,17 @@
 
 ## Model
 
-**Focus country: Gabon.** Gabon and Mali both exist as active countries (migrations V7 and V8); all business work targets Gabon first, and Mali's payment providers and contract template come later.
+**Focus country: Gabon.** Gabon and Mali both exist as active countries (migrations V7 and V8). Mali is now a
+real tenant: its legal entity is SKYERS (V78, see [ADR-0053](../adr/0053-mali-skyers-tenant-correction.md)),
+not the placeholder Angata data V24/V25 wrote; its two contract shapes (car, moto) are built (Tasks 1-9 of
+`docs/superpowers/plans/2026-12-03-mali-vehicle-types-and-contracts.md`, see
+[ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)); direct mobile-money integration (Orange
+Money, Moov Money Mali, Wave) is the next round of work, not yet live.
 
 - **Tenant = country** (Mali, Gabon, later more). One PostgreSQL database, shared tables, a `country_id` column on every **tenant-owned** table ("approach A": application-level filter).
 - **Staff belong to one or more countries, or are global** ([ADR-0023](../adr/0023-multi-country-staff.md)): `users.is_global` plus a `user_countries` join table hold the actual reach; `users.country_id` is only the default/home country. Global is independent of role, not only SUPER_ADMIN.
 - **Roles and the permission catalogue are global** (not per country). Only the super admin manages roles and countries.
-- **Country data**: code (`ML`, `GA`), name, currency (`XOF`, `XAF`; displayed as FCFA), phone code and format, timezone, default language, active/inactive. **Also per country (from the business requirements, to confirm):** the enabled **payment providers** (Gabon: Airtel Money, Moov Money Gabon; Mali: Orange Money, Moov Money Mali) with their credentials in secrets, and the **legal entity data** of the lessor (raison sociale, forme juridique, siège, RCCM, phone, email), the **contract PDF template** (French, Gabonese law and courts for Gabon) and other legal wording. Arrears thresholds are evaluated in the country's timezone.
+- **Country data**: code (`ML`, `GA`), name, currency (`XOF`, `XAF`; displayed as FCFA), phone code and format, timezone, default language, active/inactive. **Also per country (from the business requirements, to confirm):** the enabled **payment providers** (`payment_operators`, per country, active/inactive): Gabon Airtel Money and Moov Money Gabon; Mali Orange Money and Moov Money Mali, plus Wave seeded inactive (direct integration, not yet live — see `docs/superpowers/specs/2026-12-03-mali-vehicle-types-and-contracts-design.md`) with their credentials in secrets, and the **legal entity data** of the lessor (raison sociale, forme juridique, siège, RCCM, phone, email) — Gabon is NDZela SARL, Mali is **SKYERS** (V78, see [ADR-0053](../adr/0053-mali-skyers-tenant-correction.md)) — the **contract PDF template** (French; Gabonese law and courts for Gabon, Malian law and the CECAM arbitration chamber for Mali, per contract kind — see [ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)) and other legal wording. Arrears thresholds are evaluated in the country's timezone.
 - **Switcher UX**: a global user gets a country filter in the header ("All countries", "Mali", "Gabon"), default all; a multi-country (not global) user gets the same switcher restricted to their own countries, never "all"; single-country staff see no selector.
 
 ## What is built

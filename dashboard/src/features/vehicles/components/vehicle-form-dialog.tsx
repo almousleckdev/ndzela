@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { FormField } from "@/components/ui/form-field";
+import { SelectField } from "@/components/ui/select-field";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
 import { vehicleSchema, type VehicleValues } from "@/features/vehicles/schemas/vehicle";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
+import { VEHICLE_TYPE_OPTIONS } from "@/features/vehicles/lib/vehicle-type";
 import { VehicleImagesField } from "@/features/vehicles/components/vehicle-images-field";
 import { VehicleRecap } from "@/features/vehicles/components/vehicle-recap";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -38,6 +40,7 @@ export function VehicleFormDialog({ vehicle, onClose, onSaved }: VehicleFormDial
       vin: vehicle?.vin ?? "",
       purchasePrice: vehicle ? String(vehicle.purchasePrice) : "",
       dailyRent: vehicle ? String(vehicle.dailyRent) : "",
+      vehicleType: vehicle?.vehicleType ?? "CAR",
     },
   });
   const errors = formState.errors;
@@ -85,6 +88,7 @@ export function VehicleFormDialog({ vehicle, onClose, onSaved }: VehicleFormDial
             <FormField label="Marque *" error={errors.brand?.message} {...register("brand")} />
             <FormField label="Modèle *" error={errors.model?.message} {...register("model")} />
             <FormField label="Année *" inputMode="numeric" maxLength={4} placeholder="2024" error={errors.year?.message} {...register("year")} />
+            <SelectField label="Type *" options={VEHICLE_TYPE_OPTIONS} error={errors.vehicleType?.message} {...register("vehicleType")} />
             <Controller control={control} name="color" render={({ field }) => <ColorPicker label="Couleur *" value={field.value} error={errors.color?.message} onChange={field.onChange} />} />
             <FormField label="Prix d'achat (FCFA) *" inputMode="numeric" error={errors.purchasePrice?.message} {...register("purchasePrice")} />
             <FormField label="Loyer journalier (FCFA) *" inputMode="numeric" error={errors.dailyRent?.message} {...register("dailyRent")} />

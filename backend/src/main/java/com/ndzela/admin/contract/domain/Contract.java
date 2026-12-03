@@ -42,7 +42,8 @@ public class Contract extends TenantOwned {
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 
-    @Column(name = "end_date", nullable = false)
+    // Null for a Mali car/moto contract (tacitly renewed day to day, no fixed end).
+    @Column(name = "end_date")
     private LocalDate endDate;
 
     @Column(name = "billable_days", nullable = false)
@@ -57,7 +58,8 @@ public class Contract extends TenantOwned {
     @Column(nullable = false)
     private BigDecimal deposit;
 
-    @Column(name = "total_price", nullable = false)
+    // Null for a Mali car/moto contract (no fixed total to work towards).
+    @Column(name = "total_price")
     private BigDecimal totalPrice;
 
     @Column(nullable = false)
@@ -85,4 +87,9 @@ public class Contract extends TenantOwned {
 
     @Column(name = "end_reason")
     private String endReason;
+
+    // Only meaningful for a Mali moto contract: the day its current unbroken paid streak began,
+    // reset to today whenever arrears reaches RED, and checked for the 18-month ownership transfer.
+    @Column(name = "ownership_streak_started_at")
+    private LocalDate ownershipStreakStartedAt;
 }

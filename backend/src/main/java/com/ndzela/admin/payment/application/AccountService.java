@@ -14,6 +14,7 @@ import com.ndzela.admin.payment.application.model.AccountState;
 import com.ndzela.admin.payment.domain.CancelledDay;
 import com.ndzela.admin.payment.domain.CancelledDayRepository;
 import com.ndzela.admin.payment.domain.DayIncidentRepository;
+import com.ndzela.admin.payment.domain.DeadlineRule;
 import com.ndzela.admin.payment.domain.LedgerEntry;
 import com.ndzela.admin.payment.domain.LedgerEntryRepository;
 import com.ndzela.admin.payment.domain.RescheduledDay;
@@ -53,7 +54,16 @@ public class AccountService {
                 contract.endedAt() == null ? null : contract.endedAt().atZoneSameInstant(zone).toLocalDate(), contract.dailyRent(), leaves, declared, entries, zone, now,
                 cancelledDays.findAllByContractIdOrderByBusinessDayAsc(contract.id()).stream().map(CancelledDay::getBusinessDay).collect(java.util.stream.Collectors.toSet()),
                 rescheduledDays.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().collect(java.util.stream.Collectors.toMap(RescheduledDay::getOriginalDay, RescheduledDay::getNewDay)),
-                contract.createdAt(), contract.startDayBillable()));
+                contract.createdAt(), contract.startDayBillable(), deadlineRuleOf(contract.templateVersion())));
+    }
+
+    // Each contract kind fixes its own rent deadline (Gabon noon, Mali car end of day, Mali moto 9am).
+    private static DeadlineRule deadlineRuleOf(String templateVersion) {
+        return switch (templateVersion) {
+            case "ML-CAR-1" -> DeadlineRule.MALI_CAR;
+            case "ML-MOTO-1" -> DeadlineRule.MALI_MOTO;
+            default -> DeadlineRule.GABON;
+        };
     }
 
     @Transactional

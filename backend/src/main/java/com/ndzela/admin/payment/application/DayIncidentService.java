@@ -84,7 +84,9 @@ public class DayIncidentService {
 
     private static void validate(DeclareIncidentRequest request, ContractResponse contract, LocalDate today) {
         LocalDate ahead = today.plusDays(MAX_DAYS_AHEAD);
-        LocalDate last = contract.endDate().isBefore(ahead) ? contract.endDate() : ahead;
+        // An open-ended contract (Mali's) has no end to cap by; only the look-ahead horizon bounds it.
+        LocalDate end = contract.endDate();
+        LocalDate last = end != null && end.isBefore(ahead) ? end : ahead;
         // The first billed day is the contract's own start date when it bills it (ADR-0052), otherwise the day after.
         LocalDate firstBillable = contract.startDayBillable() ? contract.startDate() : contract.startDate().plusDays(1);
         if (request.day().isBefore(firstBillable) || request.day().isAfter(last)) {

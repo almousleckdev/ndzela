@@ -54,6 +54,10 @@ public class Vehicle extends TenantOwned {
     @Column(nullable = false)
     private VehicleStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vehicle_type", nullable = false)
+    private VehicleType vehicleType;
+
     @Column(name = "status_reason")
     private String statusReason;
 

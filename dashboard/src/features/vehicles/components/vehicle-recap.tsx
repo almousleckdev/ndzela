@@ -1,11 +1,13 @@
 import { ColorLabel } from "@/components/ui/color-picker";
 import { formatFcfa } from "@/lib/money";
 import type { VehicleValues } from "@/features/vehicles/schemas/vehicle";
+import { VEHICLE_TYPE_LABELS } from "@/features/vehicles/lib/vehicle-type";
 
 // The Récapitulatif shown before a vehicle is saved.
 export function VehicleRecap({ values }: { values: VehicleValues }) {
   const rows: [string, React.ReactNode][] = [
     ["Numéro du véhicule", values.fleetNumber],
+    ["Type", VEHICLE_TYPE_LABELS[values.vehicleType ?? "CAR"]],
     ["Marque", values.brand],
     ["Modèle", values.model],
     ["Année", values.year],

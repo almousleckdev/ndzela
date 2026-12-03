@@ -85,7 +85,7 @@ public class PaymentIntentStore {
         // A reference already taken must not stop money PVit holds from being recorded: ours is unique.
         String reference = ledger.existsActivePayment(method, providerReference) ? intent.getReference() : providerReference;
         List<LocalDate> days = intent.getSelectedDays() != null && payments.paysInFull(intent.getDriverId(), intent.getSelectedDays(), paid) ? intent.getSelectedDays() : null;
-        payments.recordCollected(new RecordPaymentRequest(intent.getDriverId(), paid, method, reference, intent.getId(), days), AUTOMATIC);
+        payments.recordCollected(new RecordPaymentRequest(intent.getDriverId(), paid, method, reference, intent.getId(), days, null), AUTOMATIC);
         if (paid.compareTo(intent.getAmount().setScale(0, RoundingMode.HALF_UP)) < 0) {
             audit.record("PAYMENT_UNDERPAID", "DRIVER", intent.getDriverId().toString(), intent.getReference(), intent.getCountryId(), "asked " + intent.getAmount().toPlainString() + ", confirmed " + paid.toPlainString());
         }

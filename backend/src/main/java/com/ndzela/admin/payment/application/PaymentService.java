@@ -97,7 +97,20 @@ public class PaymentService {
         audit.record("PAYMENT_RECORDED", "DRIVER", driver.id().toString(), driver.fullName(), driver.countryId(),
                 amount.toPlainString() + " " + request.method() + (entry.getReference() == null ? "" : ", ref " + entry.getReference())
                         + (picked.isEmpty() ? "" : ", days " + picked.stream().map(day -> day.day().toString()).collect(Collectors.joining(","))));
+        recordOverage(driver, contract, request.hoursUsed(), recordedBy);
         return result(entry, driver, contract);
+    }
+
+    // Mali car's 14h cap: hours beyond it are billed at 2500 FCFA each, as its own ledger line.
+    private static final int CAR_HOUR_CAP = 14;
+    private static final BigDecimal OVERAGE_RATE = new BigDecimal("2500");
+
+    private void recordOverage(DriverRef driver, ContractResponse contract, Integer hoursUsed, String recordedBy) {
+        if (hoursUsed == null || hoursUsed <= CAR_HOUR_CAP || !"ML-CAR-1".equals(contract.templateVersion())) {
+            return;
+        }
+        BigDecimal amount = BigDecimal.valueOf(hoursUsed - CAR_HOUR_CAP).multiply(OVERAGE_RATE);
+        save(entry(driver, contract, LedgerEntryType.OVERAGE, amount).recordedBy(recordedBy).build());
     }
 
     // Freezes which days this payment settled, for the receipt and the history

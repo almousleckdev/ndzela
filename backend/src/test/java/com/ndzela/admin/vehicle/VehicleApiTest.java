@@ -66,6 +66,14 @@ public class VehicleApiTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void vehicleTypeDefaultsToCarAndCanBeSetToMoto() throws Exception {
+        create(manager, json("V-010", "AA-10-AA")).andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleType").value("CAR"));
+
+        create(manager, json("V-011", "AA-11-AA").replace("\"vin\":null,", "\"vin\":null,\"vehicleType\":\"MOTO\","))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleType").value("MOTO"));
+    }
+
+    @Test
     void rejectsInvalidData() throws Exception {
         create(manager, "{}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         create(manager, json("V-002", "AA-1-AA").replace("2026", "1800")).andExpect(status().isBadRequest());

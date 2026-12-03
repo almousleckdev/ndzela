@@ -74,6 +74,8 @@ export function DriverWizardForm({ driver, countries, centers, vehicles }: Drive
   };
 
   const form = useForm<DriverFormValues>({ resolver: zodResolver(driverSchema), defaultValues: initial?.values ?? EMPTY_DRIVER });
+  const selectedVehicleId = form.watch("vehicleId");
+  const selectedVehicle = vehicles?.find((candidate) => candidate.id === selectedVehicleId) ?? driver?.vehicle ?? null;
   const mayUpdateContract = Boolean(driver?.contract) && can(PERMISSIONS.CONTRACTS_UPDATE);
   const [updateContract, setUpdateContract] = useState(true);
   const [startDate, setStartDate] = useState(driver?.contract?.startDate ?? "");
@@ -170,7 +172,7 @@ export function DriverWizardForm({ driver, countries, centers, vehicles }: Drive
         <div hidden={step !== 0}><PersonalStep form={form} phoneCodes={phoneOptions} codes={codes} onCodeChange={(key, code) => setCodeChoice((c) => ({ ...c, [key]: code }))}
           photo={driver ? undefined : { file: uploads.photo, error: uploadErrors.photo, onChange: (file, error) => pick("photo", file, error) }} /></div>
         <div hidden={step !== 1}><EmergencyStep form={form} phoneCodes={phoneOptions} codes={codes} onCodeChange={(key, code) => setCodeChoice((c) => ({ ...c, [key]: code }))} /></div>
-        {(!driver || mayUpdateContract) && <div hidden={step !== 3}><ContractStep form={form} existing={driver?.contract ?? undefined} updateExisting={updateContract} onToggleUpdate={setUpdateContract} startDate={startDate} onStartDateChange={setStartDate} /></div>}
+        {(!driver || mayUpdateContract) && <div hidden={step !== 3}><ContractStep form={form} vehicle={selectedVehicle} existing={driver?.contract ?? undefined} updateExisting={updateContract} onToggleUpdate={setUpdateContract} startDate={startDate} onStartDateChange={setStartDate} /></div>}
         <div hidden={step !== 2}><TrainingStep form={form} centers={centers} vehicles={driver && !(mayUpdateContract && driver.vehicle) ? null : vehicles} currentVehicle={driver?.vehicle} uploads={driver ? undefined : { files: uploads, errors: uploadErrors, onPick: pick }} /></div>
 
         <div className="mt-8 flex justify-between border-t border-slate-200 pt-4">

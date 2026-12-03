@@ -18,7 +18,14 @@
 ## Daily rent
 
 - Amount: the car's daily rent (sample: **23 000 FCFA**), due **Monday to Saturday**; **Sunday is not billed** ([contracts.md](contracts.md)).
-- **Deadline: before 12:00 (noon) of the next day** (Monday's rent before Tuesday 12:00; Saturday's before Sunday 12:00), country timezone (Gabon: Africa/Libreville). Unpaid after the deadline = **impayé**.
+- **Deadline is now per contract kind, not one constant** (see
+  [ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)):
+  - **Gabon (car):** before 12:00 (noon) of the next day — **D+1 12:00** (Monday's rent before Tuesday 12:00;
+    Saturday's before Sunday 12:00), country timezone Africa/Libreville ([ADR-0038](../adr/0038-rent-is-due-the-next-day-at-noon.md)).
+  - **Mali moto:** before 09:00 the next day — **D+1 09:00**, country timezone Africa/Bamako.
+  - **Mali car:** by the end of the same day — **D+0 24:00**, no next-day grace.
+  Unpaid after the contract's own deadline = **impayé**. The unpaid-day levels (Rappel/Urgent/Suspendu) and
+  the suspension job are the same mechanism for every kind, evaluated against each contract's own deadline.
 - Payment platform in the contract: **my-ndzela** (the driver app). Charging electricity is **not** included ([ocpp-integration.md](ocpp-integration.md)).
 
 ## How drivers and staff pay (Decided)

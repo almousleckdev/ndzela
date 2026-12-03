@@ -25,4 +25,10 @@ public record ContractTerms(LocalDate startDate, LocalDate endDate, int billable
         BigDecimal total = startDayBillable && startDayHalf ? full.subtract(rent.divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP)) : full;
         return new ContractTerms(start, BillingCalendar.endDate(start, days, startDayBillable), days, rent, deposit.setScale(0), total);
     }
+
+    // No fixed end, day count or total price (Mali's car/moto contracts, tacitly renewed day to day); the
+    // deposit is the server-fixed amount for the kind, never the staff-entered one.
+    public static ContractTerms openEnded(LocalDate start, BigDecimal dailyRent, BigDecimal fixedDeposit) {
+        return new ContractTerms(start, null, 0, dailyRent.setScale(0, RoundingMode.HALF_UP), fixedDeposit.setScale(0), null);
+    }
 }

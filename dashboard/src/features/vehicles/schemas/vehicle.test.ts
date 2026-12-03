@@ -30,4 +30,11 @@ describe("vehicleSchema", () => {
     expect(vehicleSchema.safeParse({ ...valid, plate: "   " }).success).toBe(false);
     expect(vehicleSchema.parse({ ...valid, brand: "  Dongfeng " }).brand).toBe("Dongfeng");
   });
+
+  it("accepts CAR or MOTO for vehicleType, and allows omitting it", () => {
+    expect(vehicleSchema.safeParse({ ...valid, vehicleType: "CAR" }).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...valid, vehicleType: "MOTO" }).success).toBe(true);
+    expect(vehicleSchema.safeParse(valid).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...valid, vehicleType: "TRUCK" }).success).toBe(false);
+  });
 });

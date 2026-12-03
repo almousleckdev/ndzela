@@ -12,16 +12,20 @@ import java.time.LocalDate;
 public final class ContractProgressCalculator {
     private ContractProgressCalculator() {}
 
-    // The rent days (Monday to Saturday) from the contract's start up to today, never past its end.
+    // The rent days (Monday to Saturday) from the contract's start up to today, never past its end
+    // (an open-ended contract, Mali's, has no end to cap by).
     public static int elapsedDays(ContractResponse contract, LocalDate today) {
-        return BillingCalendar.billableDaysBetween(contract.startDate(), today.isBefore(contract.endDate()) ? today : contract.endDate(), contract.startDayBillable());
+        LocalDate end = contract.endDate();
+        return BillingCalendar.billableDaysBetween(contract.startDate(), end == null || today.isBefore(end) ? today : end, contract.startDayBillable());
     }
 
     public static ContractProgress of(ContractResponse contract, AccountState state, LocalDate today) {
         int elapsed = elapsedDays(contract, today);
         BigDecimal received = state.paidAmount().add(state.waivedAmount());
+        BigDecimal totalPrice = contract.totalPrice();
         return new ContractProgress(contract.billableDays(), elapsed, Math.max(0, contract.billableDays() - elapsed), state.paidOnTime() + state.paidLate(), state.unpaid(),
-                whole(contract.totalPrice()), whole(state.paidAmount()), whole(contract.totalPrice().subtract(received).max(BigDecimal.ZERO)), whole(contract.deposit()));
+                totalPrice == null ? null : whole(totalPrice), whole(state.paidAmount()),
+                totalPrice == null ? null : whole(totalPrice.subtract(received).max(BigDecimal.ZERO)), whole(contract.deposit()));
     }
 
     private static BigDecimal whole(BigDecimal amount) {

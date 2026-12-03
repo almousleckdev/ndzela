@@ -68,10 +68,18 @@ final class ContractPdf {
         }
         b.para("ENTRE LES SOUSSIGNÉS :", BOLD);
         parties();
-        new ContractArticles(b, contract, s).write();
+        articles();
         signatures();
         document.close();
         return out.toByteArray();
+    }
+
+    private void articles() {
+        switch (contract.getTemplateVersion()) {
+            case "ML-CAR-1" -> new SkyersCarArticles(b, contract, s).write();
+            case "ML-MOTO-1" -> new SkyersMotoArticles(b, contract, s).write();
+            default -> new ContractArticles(b, contract, s).write();
+        }
     }
 
     private void parties() {

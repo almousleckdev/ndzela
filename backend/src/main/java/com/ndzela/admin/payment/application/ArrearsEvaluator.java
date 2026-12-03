@@ -3,6 +3,8 @@ package com.ndzela.admin.payment.application;
 import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.application.ContractService;
+import com.ndzela.admin.contract.application.OwnershipTransferEvaluator;
+import com.ndzela.admin.contract.domain.ContractStatus;
 import com.ndzela.admin.country.application.CountryBrand;
 import com.ndzela.admin.country.domain.Country;
 import com.ndzela.admin.country.domain.CountryRepository;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -85,6 +88,22 @@ public class ArrearsEvaluator {
             suspensionSync.settled(driver, state);
         } else if (state.unpaid() >= STEPS.size()) {
             suspensionSync.unpaidAgain(driver, state);
+        }
+        if ("ML-MOTO-1".equals(contract.templateVersion()) && contract.status() == ContractStatus.ACTIVE) {
+            moto(contractId, driver, contract, state, highestNew, now.atZone(zone).toLocalDate());
+        }
+    }
+
+    // Mali moto's two end states, checked after the ordinary arrears steps above: a rupture at 6
+    // consecutive unpaid days ends the contract; otherwise the ownership streak either restarts (arrears
+    // just reached RED) or completes a 18-month transfer.
+    private void moto(UUID contractId, DriverRef driver, ContractResponse contract, AccountState state, ArrearsLevel highestNew, LocalDate today) {
+        if (OwnershipTransferEvaluator.ruptured(state.unpaid())) {
+            contractService.terminateActive(driver.id(), "Rupture : six jours d'impayés consécutifs (moto)");
+        } else if (highestNew == ArrearsLevel.RED) {
+            contractService.resetOwnershipStreak(contractId, today);
+        } else if (OwnershipTransferEvaluator.eligible(contract.ownershipStreakStartedAt(), today)) {
+            contractService.completeWithOwnershipTransfer(contractId);
         }
     }
 

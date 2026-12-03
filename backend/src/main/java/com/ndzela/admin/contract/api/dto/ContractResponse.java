@@ -25,14 +25,17 @@ public record ContractResponse(
         OffsetDateTime updatedAt,
         OffsetDateTime createdAt,
         OffsetDateTime endedAt,
-        String endReason) {
+        String endReason,
+        String templateVersion,
+        LocalDate ownershipStreakStartedAt) {
     public static ContractResponse from(Contract c) {
         return new ContractResponse(c.getId(), c.getContractNumber(), c.getStatus(), c.getDriverId(), c.getVehicleId(), c.getStartDate(), c.getEndDate(), c.getBillableDays(),
                 c.isStartDayBillable(), whole(c.getDailyRent()), whole(c.getDeposit()), whole(c.getTotalPrice()), c.getRevision(), c.getUpdatedAt(), c.getCreatedAt(), c.getEndedAt(),
-                c.getEndReason());
+                c.getEndReason(), c.getTemplateVersion(), c.getOwnershipStreakStartedAt());
     }
 
+    // Null for an open-ended contract's total price (Mali's); every other amount is always set.
     static BigDecimal whole(BigDecimal amount) {
-        return amount.setScale(0, RoundingMode.HALF_UP);
+        return amount == null ? null : amount.setScale(0, RoundingMode.HALF_UP);
     }
 }

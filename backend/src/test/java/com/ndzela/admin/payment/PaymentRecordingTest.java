@@ -1,5 +1,7 @@
 package com.ndzela.admin.payment;
 
+import com.jayway.jsonpath.JsonPath;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -137,5 +139,30 @@ class PaymentRecordingTest extends AbstractPaymentApiTest {
     void aDriverWithoutAnActiveContractCannotPay() throws Exception {
         postJson("/api/v1/drivers/" + driver + "/vehicle/remove", REASON, manager).andExpect(status().isOk());
         pay(manager, 1000).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NO_ACTIVE_CONTRACT"));
+    }
+
+    private String maliCarDriver() throws Exception {
+        return id(createDriver(maliManager, com.ndzela.admin.driver.DriverJson.create(newVehicle(maliManager), newCenter(maliManager, "Centre Mali"))).andExpect(status().isCreated()));
+    }
+
+    private String payWithHours(String driverId, Integer hoursUsed) throws Exception {
+        String body = "{\"driverId\":\"" + driverId + "\",\"amount\":20000,\"method\":\"ORANGE_MONEY\",\"reference\":\"REF-" + UUID.randomUUID() + "\",\"requestId\":\"" + UUID.randomUUID() + "\""
+                + (hoursUsed == null ? "" : ",\"hoursUsed\":" + hoursUsed) + "}";
+        return JsonPath.read(postJson("/api/v1/payments", body, maliManager).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.entry.id");
+    }
+
+    @Test
+    void aCarContractPastTheFourteenHourCapIsChargedTheOverage() throws Exception {
+        String maliDriver = maliCarDriver();
+        payWithHours(maliDriver, 16);
+        assertEquals(1, rows("select count(*) from ledger_entries where entry_type = 'OVERAGE' and amount = 5000"));
+    }
+
+    @Test
+    void noOverageIsChargedAtOrUnderTheFourteenHourCap() throws Exception {
+        String maliDriver = maliCarDriver();
+        payWithHours(maliDriver, 14);
+        payWithHours(maliDriver, null);
+        assertEquals(0, rows("select count(*) from ledger_entries where entry_type = 'OVERAGE'"));
     }
 }

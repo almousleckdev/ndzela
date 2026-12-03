@@ -125,8 +125,9 @@ final class PdfBlocks {
         return value == null || value.isBlank() ? "Non renseigné" : value;
     }
 
+    // Null for an open-ended contract (Mali's car/moto, no fixed end) until its own template (Task 8) stops asking for one.
     static String date(LocalDate date) {
-        return date.format(DATE);
+        return date == null ? "Non renseigné" : date.format(DATE);
     }
 
     static String group(long value) {

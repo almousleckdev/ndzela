@@ -15,10 +15,12 @@ import java.util.List;
 import java.util.UUID;
 
 // days: the rent days to pay (the server computes the amount); without days an amount settles the oldest days first
+// hoursUsed: a Mali car's hours of use that day, for the 14h overage charge; meaningless for every other contract kind
 public record RecordPaymentRequest(@NotNull UUID driverId, @DecimalMin("1") @Digits(integer = 14, fraction = 0) BigDecimal amount,
-                                   @NotNull PaymentMethod method, @Size(max = 100) String reference, @NotNull UUID requestId, @Size(max = 60) List<LocalDate> days) {
+                                   @NotNull PaymentMethod method, @Size(max = 100) String reference, @NotNull UUID requestId, @Size(max = 60) List<LocalDate> days,
+                                   Integer hoursUsed) {
     public RecordPaymentRequest(UUID driverId, BigDecimal amount, PaymentMethod method, String reference, UUID requestId) {
-        this(driverId, amount, method, reference, requestId, null);
+        this(driverId, amount, method, reference, requestId, null, null);
     }
 
     public boolean hasDays() {

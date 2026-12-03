@@ -5,7 +5,8 @@ public enum LedgerEntryType {
     REVERSAL("Annulation"),
     WAIVER("Délai accordé"),
     PENALTY("Pénalité"),
-    FEE("Frais opérateur");
+    FEE("Frais opérateur"),
+    OVERAGE("Dépassement horaire");
 
     private final String label;
 

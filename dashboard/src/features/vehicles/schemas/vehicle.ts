@@ -20,6 +20,7 @@ export const vehicleSchema = z.object({
   vin: z.string().trim().max(30, "30 caractères maximum"),
   purchasePrice: amount,
   dailyRent: amount,
+  vehicleType: z.enum(["CAR", "MOTO"]).optional(),
 });
 
 export type VehicleValues = z.infer<typeof vehicleSchema>;

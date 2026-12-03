@@ -9,6 +9,7 @@ import com.ndzela.admin.vehicle.api.dto.VehicleResponse;
 import com.ndzela.admin.vehicle.domain.Vehicle;
 import com.ndzela.admin.vehicle.domain.VehicleRepository;
 import com.ndzela.admin.vehicle.domain.VehicleStatus;
+import com.ndzela.admin.vehicle.domain.VehicleType;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -148,6 +149,7 @@ public class VehicleService {
         vehicle.setVin(request.vin() == null || request.vin().isBlank() ? null : request.vin().trim().toUpperCase(Locale.ROOT));
         vehicle.setPurchasePrice(request.purchasePrice());
         vehicle.setDailyRent(request.dailyRent());
+        vehicle.setVehicleType(request.vehicleType() == null ? VehicleType.CAR : request.vehicleType());
     }
 
     // Checked before the entity is modified, so Hibernate cannot flush a half-applied change first.

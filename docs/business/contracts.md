@@ -61,7 +61,24 @@ From the day a contract is signed (its start date) the system keeps, per contrac
 - **Rent is due Monday to Saturday inclusive. Sunday is a rest day and is not billed.**
 - **Electricity cuts (2026-10-02):** an administrator declares them for a past billable day. A cut of 4 to 8 hours makes it a **half day** (rent / 2, rounded to the nearest franc); a cut of more than 8 hours is a **stop** (no rent that day). Another cause needs a note. One live incident per contract and day; it can be cancelled, which restores the full rent.
 - **Payment methods (per country):** the driver pays only with the country's mobile-money operators (`payment_operators`): Gabon Airtel Money and Moov Money, Mali Orange Money and Moov Money (PVit integration for Mali comes later). Staff can enter one received outside the app with the operator's transaction number. `GET /payments/operators` lists them.
-- **Mali contract (Angata, template `ML-1`, V24):** the Gabon contract with the brand swapped: company ANGATA SARL, green accent `#15803D`, the Angata logo, Bamako instead of Libreville, Malian law and court. Everything else is identical. Angata's details (V25): Hamdallaye ACI 2000, Rue 223, Porte 338, Bamako; +223 79 35 34 93; info@angata.com; prefix `ANG-`; the RCCM is still to be provided. The payment receipt and the arrears e-mail follow the country's brand (name, colour, logo), and the admin shows the Angata logo and a green theme to Mali users (`data-brand` in `globals.css`).
+- **Mali's legal entity is SKYERS** (template `ML-CAR-1`/`ML-MOTO-1`, V78 — corrects the placeholder Angata
+  data written by V24/V25, see [ADR-0053](../adr/0053-mali-skyers-tenant-correction.md)): green accent
+  `#15803D`, the SKYERS logo, Hamdallaye ACI 2000, Bamako; Malian law and the CECAM arbitration chamber in
+  Bamako (not a "commercial court", unlike Gabon). The payment receipt and the arrears e-mail follow the
+  country's brand (name, colour, logo), and the admin shows the SKYERS logo and a green theme to Mali users
+  (`data-brand` in `globals.css`).
+- **Mali has two contract shapes, chosen by the vehicle's type** (see
+  [ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)), each taken as-is from SKYERS's own signed
+  documents, not from Gabon's template with words swapped:
+  - **Car** (`ML-CAR-1`, from `documents/contract car.docx`): day-to-day, tacitly renewed, no fixed end date;
+    20 000 FCFA/day, payable at the end of the day (deadline **D+0 24:00**, no next-day grace); **no caution**;
+    **no ownership transfer**; a 14-hour daily usage cap, 2 500 FCFA/hour past it.
+  - **Moto** (`ML-MOTO-1`, from `documents/Contract moto.pdf`): 3 950 FCFA/day; **23 700 FCFA caution**,
+    consumed by unpaid rent or damage; rent due by **09:00 the next day** (D+1 09:00, not Gabon's D+1 noon);
+    **ownership transfers to the driver after 18 consecutive months of unbroken payment**; a break of 6
+    consecutive unpaid days voids the streak, ruptures the contract, and a new 18-month count must restart.
+  - Both reuse Gabon's exact ledger/arrears engine (unpaid-day levels Rappel/Urgent/Suspendu, suspension at 3
+    unpaid days) — only the rent, caution, deadline and duration rule differ by contract kind.
 - **Deadline: before 12:00 (noon) of the next day (payable from 00:00 of its own day)**, in the country's timezone. A rent unpaid after that is an **impayé**.
 - **The start day itself, for contracts created from 2026-12-02 on ([ADR-0052](../adr/0052-contract-start-day-is-billable-prorated-by-signing-time.md)):** billable day 1, full rent if signed before noon, half rent (rounded to the nearest franc) if signed at or after noon, same country timezone. Still due the next day at noon like any other rent day. Contracts created before this date keep the old rule below (the start day carries no rent); the two never mix on the same contract.
 - Payment platform named in the contract: **my-ndzela** (the driver app / payment platform).
@@ -84,7 +101,11 @@ The sample's recap (art. 4.3) shows: **Caution versée**, **Loyer journalier**, 
 ## PDF generation (Decided in principle)
 
 - Generated **server-side** after the driver is created; shown on the next page as a **printable** PDF; stored per country in access-controlled storage; regenerable from stored data and the **template version** used ([findings D4](../findings/architecture-findings.md)). PDF library **Open**.
-- **One template per country** (Gabon now; Mali later with its own text). The Gabon sample structure:
+- **One template per country and vehicle type**: Gabon (`GA-1`, one shape — cars only today), Mali car
+  (`ML-CAR-1`) and Mali moto (`ML-MOTO-1`) each with their own article text (see
+  [ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)). The country still carries the *brand*
+  (name, address, logo, colour, prefix); the template *text* is chosen by the contract's `template_version`,
+  which is resolved from the vehicle's type, not the country alone. The Gabon sample structure:
 
 | Part | Content | Data source |
 | --- | --- | --- |

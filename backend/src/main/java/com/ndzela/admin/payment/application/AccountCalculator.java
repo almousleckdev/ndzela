@@ -10,6 +10,7 @@ import com.ndzela.admin.payment.application.model.AccountState;
 import com.ndzela.admin.payment.domain.DayStatus;
 import com.ndzela.admin.driver.domain.ArrearsLevel;
 import com.ndzela.admin.payment.domain.DayIncidentKind;
+import com.ndzela.admin.payment.domain.DeadlineRule;
 import com.ndzela.admin.payment.domain.LedgerEntryType;
 
 import java.math.BigDecimal;
@@ -31,7 +32,6 @@ import java.util.UUID;
 
 // The state of one contract's account, computed from its terms.
 public final class AccountCalculator {
-    static final LocalTime DEADLINE = LocalTime.NOON;
     static final Duration URGENT = Duration.ofHours(48);
 
     private AccountCalculator() {}
@@ -49,7 +49,8 @@ public final class AccountCalculator {
         List<AccountCharge> charges = new ArrayList<>();
         List<AccountCharge> awaiting = new ArrayList<>();
         LocalDate today = in.now().atZone(in.zone()).toLocalDate();
-        LocalDate last = min(in.contractEnd(), in.endedOn() == null ? today : in.endedOn(), today);
+        // An open-ended contract (Mali, no fixed end) has no `contractEnd` to bound by; `today` never binds tighter than it would.
+        LocalDate last = min(in.contractEnd() == null ? today : in.contractEnd(), in.endedOn() == null ? today : in.endedOn(), today);
         List<LocalDate> rentDays = new ArrayList<>();
         LocalDate firstRentDay = in.startDayBillable() ? in.contractStart() : in.contractStart().plusDays(1);
         for (LocalDate day = firstRentDay; !day.isAfter(last); day = day.plusDays(1)) {
@@ -66,7 +67,7 @@ public final class AccountCalculator {
             if (rent.signum() == 0) {
                 continue;
             }
-            Instant due = dueAt(day, in.zone());
+            Instant due = dueAt(day, in.zone(), in.deadlineRule());
             if (!due.isAfter(in.now())) {
                 charges.add(new AccountCharge(day, due, rent, false));
             } else {
@@ -75,7 +76,7 @@ public final class AccountCalculator {
         }
         for (AccountEntry e : in.entries()) {
             if (e.type() == LedgerEntryType.PENALTY && e.businessDay() != null && !in.cancelledDays().contains(e.businessDay())) {
-                charges.add(new AccountCharge(e.businessDay(), dueAt(e.businessDay(), in.zone()).plus(URGENT), e.amount(), true));
+                charges.add(new AccountCharge(e.businessDay(), dueAt(e.businessDay(), in.zone(), in.deadlineRule()).plus(URGENT), e.amount(), true));
             }
         }
         // A day's penalty is settled right after its rent, so paying a day pays its penalty too.
@@ -170,12 +171,13 @@ public final class AccountCalculator {
     }
 
     private static boolean isAfterNoonAtSigning(AccountInput in) {
-        return !in.contractCreatedAt().atZoneSameInstant(in.zone()).toLocalTime().isBefore(DEADLINE);
+        return !in.contractCreatedAt().atZoneSameInstant(in.zone()).toLocalTime().isBefore(LocalTime.NOON);
     }
 
-    // The rent of a day is due the next day at noon (Saturday's on Sunday), though it can be paid from midnight of its own day
-    static Instant dueAt(LocalDate day, ZoneId zone) {
-        return day.plusDays(1).atTime(DEADLINE).atZone(zone).toInstant();
+    // When a day's rent is due, per its contract kind's own deadline rule (Gabon noon the next day, Mali
+    // car end of day, Mali moto 9am the next day), though it can be paid from midnight of its own day.
+    static Instant dueAt(LocalDate day, ZoneId zone, DeadlineRule rule) {
+        return day.plusDays(rule.dayOffset()).atTime(rule.time()).atZone(zone).toInstant();
     }
 
     // When the credits first covered the given cumulative charges, or null when they never did.

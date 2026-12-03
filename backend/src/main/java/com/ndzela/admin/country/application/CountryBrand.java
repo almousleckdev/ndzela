@@ -11,21 +11,22 @@ import java.util.Base64;
 public record CountryBrand(String name, String company, String place, String city, String adjective, String adjectiveFeminine, String area, Color accent, Color soft, byte[] logo) {
     private static final CountryBrand NDZELA = new CountryBrand("Ndzela", "Ndzela SARL", "Libreville, Gabon", "Libreville", "gabonais", "gabonaise", "grand Libreville (NTOUM, CAP)",
             Color.decode("#F97316"), Color.decode("#FFF7ED"), load("/contract/ndzela-logo.png"));
-    private static final CountryBrand ANGATA = new CountryBrand("Angata", "Angata SARL", "Bamako, Mali", "Bamako", "malien", "malienne", "grand Bamako",
-            Color.decode("#15803D"), Color.decode("#F0FDF4"), load("/contract/angata-logo.png"));
+    private static final CountryBrand SKYERS = new CountryBrand("Skyers", "SKYERS", "Bamako, Mali", "Bamako", "malien", "malienne", "grand Bamako",
+            Color.decode("#15803D"), Color.decode("#F0FDF4"), load("/contract/skyers-logo.png"));
 
-    // The brand of a contract template version ("GA-1", "ML-1"), or null when there is no such template.
+    // The brand of a contract template version ("GA-1", "ML-CAR-1", "ML-MOTO-1"), or null when there is no such template.
+    // "ML-1" (the retired Angata placeholder, V24/V25) deliberately resolves to null: nothing should still create contracts under it.
     public static CountryBrand ofTemplate(String template) {
         return switch (template == null ? "" : template) {
             case "GA-1" -> NDZELA;
-            case "ML-1" -> ANGATA;
+            case "ML-CAR-1", "ML-MOTO-1" -> SKYERS;
             default -> null;
         };
     }
 
     // The brand of a country code; Ndzela for a country without its own brand.
     public static CountryBrand ofCountry(String code) {
-        return "ML".equals(code) ? ANGATA : NDZELA;
+        return "ML".equals(code) ? SKYERS : NDZELA;
     }
 
     // The accent colour as `#RRGGBB`, for HTML e-mails.

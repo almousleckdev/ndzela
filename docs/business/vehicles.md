@@ -17,6 +17,7 @@
 | Prix d'achat (FCFA) * | Purchase price; money type, never floating point ([database](../database/database.md)). |
 | Loyer journalier (FCFA) * | Daily rent of this car (sample: 23 000). **A contract cannot override it.** |
 | N° de série (VIN) | **Added** (Decided): optional, printed in the contract ("Non renseigné" when empty). |
+| Type * | **Added**: `CAR` or `MOTO` (migration V77). Defaults to `CAR` when omitted — the only kind Gabon has today. Mali is the only country with both kinds; the type is what selects the vehicle's contract shape (see [ADR-0054](../adr/0054-vehicle-type-and-per-type-contracts.md)), not the country alone. |
 
 At the end of the form a **Récapitulatif** shows all the entered details before saving.
 

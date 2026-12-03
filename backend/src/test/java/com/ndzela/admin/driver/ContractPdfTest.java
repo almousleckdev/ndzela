@@ -50,24 +50,56 @@ class ContractPdfTest extends AbstractContractTest {
     }
 
     @Test
-    void theMaliContractCarriesTheAngataBrandAndNoGabonNames() throws Exception {
-        jdbc.update("update countries set contract_template = 'ML-1', legal_name = 'ANGATA' where code = 'ML'");
-        String driver = id(createDriver(maliManager, DriverJson.create(newVehicle(maliManager), newCenter(maliManager, "Centre Mali"))).andExpect(status().isCreated()));
+    void theMaliCarContractCarriesTheSkyersBrandAndItsOwnTerms() throws Exception {
+        jdbc.update("update countries set contract_template = 'ML-CAR-1', legal_name = 'SKYERS' where code = 'ML'");
+        String vehicle = id(postJson("/api/v1/vehicles", com.ndzela.admin.vehicle.VehicleApiTest.json("V-ML-CAR-1", "ML-CAR-1").replace("\"dailyRent\":23000", "\"dailyRent\":20000"),
+                maliManager).andExpect(status().isCreated()));
+        String driver = id(createDriver(maliManager, DriverJson.create(vehicle, newCenter(maliManager, "Centre Mali"))).andExpect(status().isCreated()));
         String contractId = com.jayway.jsonpath.JsonPath.read(send(get("/api/v1/contracts?driverId=" + driver), maliManager).andReturn().getResponse().getContentAsString(), "$[0].id");
 
         byte[] pdf = send(get("/api/v1/contracts/" + contractId + "/pdf"), maliManager).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertTrue(pdf.length > 0, "the PDF is not empty");
+        java.nio.file.Files.write(java.nio.file.Path.of("target/mali-car-sample.pdf"), pdf);
+        String all = textOf(pdf);
+        assertTrue(all.contains("SKYERS"), "the company is Skyers");
+        assertTrue(all.contains("20 000 FCFA"), "the daily rent");
+        assertTrue(all.contains("14") && all.contains("2 500 FCFA"), "the 14h cap and its overage rate");
+        assertTrue(all.contains("CECAM"), "the Malian arbitration chamber");
+        for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon", "Caution", "caution"}) {
+            assertTrue(!all.contains(left), "wording that should not be on a Mali car contract: " + left);
+        }
+    }
+
+    @Test
+    void theMaliMotoContractCarriesTheSkyersBrandAndItsOwnTerms() throws Exception {
+        jdbc.update("update countries set contract_template = 'ML-MOTO-1', legal_name = 'SKYERS' where code = 'ML'");
+        String vehicle = id(postJson("/api/v1/vehicles", com.ndzela.admin.vehicle.VehicleApiTest.json("V-MOTO-1", "MOTO-1").replace("\"dailyRent\":23000", "\"dailyRent\":3950")
+                .replaceAll("\\}\\s*$", ",\"vehicleType\":\"MOTO\"}"), maliManager).andExpect(status().isCreated()));
+        String driver = id(createDriver(maliManager, DriverJson.create(vehicle, newCenter(maliManager, "Centre Mali"))).andExpect(status().isCreated()));
+        String contractId = com.jayway.jsonpath.JsonPath.read(send(get("/api/v1/contracts?driverId=" + driver), maliManager).andReturn().getResponse().getContentAsString(), "$[0].id");
+
+        byte[] pdf = send(get("/api/v1/contracts/" + contractId + "/pdf"), maliManager).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertTrue(pdf.length > 0, "the PDF is not empty");
+        java.nio.file.Files.write(java.nio.file.Path.of("target/mali-moto-sample.pdf"), pdf);
+        String all = textOf(pdf);
+        assertTrue(all.contains("SKYERS"), "the company is Skyers");
+        assertTrue(all.contains("3 950 FCFA"), "the daily rent");
+        assertTrue(all.contains("23 700 FCFA"), "the caution");
+        assertTrue(all.contains("9") && all.contains("Orange Money"), "the 9am Orange Money deadline");
+        assertTrue(all.contains("18"), "the 18-month ownership transfer");
+        assertTrue(all.contains("CECAM"), "the Malian arbitration chamber");
+        for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon"}) {
+            assertTrue(!all.contains(left), "Gabon wording left: " + left);
+        }
+    }
+
+    private static String textOf(byte[] pdf) throws Exception {
         PdfReader reader = new PdfReader(pdf);
         StringBuilder text = new StringBuilder();
         PdfTextExtractor extractor = new PdfTextExtractor(reader);
         for (int page = 1; page <= reader.getNumberOfPages(); page++) {
             text.append(extractor.getTextFromPage(page)).append('\n');
         }
-        String all = text.toString().replaceAll("\\s+", " ");
-        assertTrue(all.contains("ANGATA SARL"), "the company is Angata");
-        assertTrue(all.contains("droit malien") && all.contains("tribunal de commerce de Bamako"), "the Malian law and court");
-        for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon"}) {
-            assertTrue(!all.contains(left), "Gabon wording left: " + left);
-        }
-        assertTrue(all.contains("mobilité électrique au Mali"), "the preamble names Mali");
+        return text.toString().replaceAll("\\s+", " ");
     }
 }

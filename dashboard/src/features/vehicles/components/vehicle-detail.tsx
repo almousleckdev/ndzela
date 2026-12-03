@@ -22,6 +22,7 @@ import { DetailRows } from "@/features/vehicles/components/detail-rows";
 import { VehicleRentalCard, VehicleDriverCard } from "@/features/vehicles/components/vehicle-rental-cards";
 import { VehicleGallery } from "@/features/vehicles/components/vehicle-gallery";
 import { STATUS_ACTIONS, STATUS_LABELS, STATUS_VARIANTS } from "@/features/vehicles/lib/vehicle-status";
+import { VEHICLE_TYPE_LABELS } from "@/features/vehicles/lib/vehicle-type";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
 
 function VehicleDetailContent({ id }: { id: string }) {
@@ -74,6 +75,7 @@ function VehicleDetailContent({ id }: { id: string }) {
           <CardTitle>Véhicule</CardTitle>
           <DetailRows rows={[
             ["Numéro", v.fleetNumber],
+            ["Type", VEHICLE_TYPE_LABELS[v.vehicleType]],
             ["Marque et modèle", `${v.brand} ${v.model}`],
             ["Année", String(v.year)],
             ["Immatriculation", v.plate],

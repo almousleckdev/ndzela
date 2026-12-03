@@ -1,5 +1,7 @@
 package com.ndzela.admin.vehicle.api.dto;
 
+import com.ndzela.admin.vehicle.domain.VehicleType;
+
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -13,5 +15,6 @@ public record VehicleRequest(
         @NotBlank @Size(max = 30) String color,
         @Size(max = 30) String vin,
         @NotNull @Positive @Digits(integer = 14, fraction = 0) BigDecimal purchasePrice,
-        @NotNull @Positive @Digits(integer = 14, fraction = 0) BigDecimal dailyRent
+        @NotNull @Positive @Digits(integer = 14, fraction = 0) BigDecimal dailyRent,
+        VehicleType vehicleType
 ) {}

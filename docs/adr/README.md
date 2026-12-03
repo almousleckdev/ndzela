@@ -59,5 +59,7 @@ One file per decision: `NNNN-short-title.md`. Never delete; supersede. Status va
 | [0050](0050-gratuite-drivers-pay-yesterdays-rent-from-midnight.md) | Gratuité drivers may pay yesterday's rent on the free day, and must to charge free | Accepted |
 | [0051](0051-inquiry-email-delivery-is-confirmed.md) | The inquiry e-mails are confirmed before staff are told they were sent | Accepted |
 | [0052](0052-contract-start-day-is-billable-prorated-by-signing-time.md) | A new contract's start day is billable, prorated by signing time | Accepted |
+| [0053](0053-mali-skyers-tenant-correction.md) | Mali's legal entity is corrected from Angata to SKYERS | Accepted |
+| [0054](0054-vehicle-type-and-per-type-contracts.md) | Vehicle type (car/moto) selects the contract shape, not the country alone | Accepted |
 
 Template for a new ADR: title, status, date, context, decision, consequences (positive and negative), alternatives considered.

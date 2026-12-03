@@ -26,7 +26,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -68,7 +70,9 @@ public class DriverAppService {
     public DriverContractResponse contract(UUID driverId) {
         ContractResponse contract = activeContract(driverId);
         Driver driver = drivers.findById(driverId).orElseThrow();
-        int months = (int) Period.between(contract.startDate(), contract.endDate().plusDays(1)).toTotalMonths();
+        // An open-ended contract (Mali's) has no end date: months elapsed are counted from its start to today instead.
+        LocalDate monthsTo = contract.endDate() == null ? LocalDate.now(ZoneId.of(driver.getCountry().getTimezone())) : contract.endDate().plusDays(1);
+        int months = (int) Period.between(contract.startDate(), monthsTo).toTotalMonths();
         return new DriverContractResponse(contract.contractNumber(), contract.startDate(), contract.endDate(), months, contract.dailyRent(), driver.getCountry().getCurrencyCode(),
                 accounts.progress(driverId));
     }

@@ -52,6 +52,6 @@ abstract class AbstractAccountCalculatorTest {
     // A contract whose start day is billable (ADR-0052), signed at `signedAt`; `now` is when the account is read.
     protected static AccountState stateSignedAt(String signedAt, String now) {
         return AccountCalculator.compute(new AccountInput(START, START.plusDays(2000), null, RENT, List.of(), List.of(), List.of(), ZONE, at(now),
-                Set.of(), Map.of(), createdAt(signedAt), true));
+                Set.of(), Map.of(), createdAt(signedAt), true, com.ndzela.admin.payment.domain.DeadlineRule.GABON));
     }
 }
