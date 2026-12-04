@@ -11,6 +11,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { ContractRecap } from "@/features/contracts/components/contract-recap";
 import { DEFAULT_DEPOSIT, depositSchema } from "@/features/contracts/schemas";
 import { driversService } from "@/features/drivers/services/drivers.service";
+import { vehiclePickerLabel } from "@/features/vehicles/lib/vehicle-type";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
 import type { Driver } from "@/features/drivers/types";
 
@@ -43,7 +44,7 @@ export function AssignVehicleDialog({ driver, onClose, onSaved }: { driver: Driv
       <div className="space-y-4">
         <SelectField label="Véhicule disponible" value={vehicleId} onChange={(event) => setVehicleId(event.target.value)}
           placeholder={items.length === 0 ? "Aucun véhicule disponible" : "Choisir un véhicule"}
-          options={items.map((vehicle) => ({ value: vehicle.id, label: `${vehicle.fleetNumber} · ${vehicle.brand} ${vehicle.model} · ${vehicle.plate}` }))} />
+          options={items.map((vehicle) => ({ value: vehicle.id, label: vehiclePickerLabel(vehicle) }))} />
         {keeps ? <p className="text-sm text-slate-600">Le contrat {driver.contract?.contractNumber} continue avec ce véhicule, sans repartir de zéro.</p> : <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Un nouveau contrat est créé avec ce véhicule." value={deposit} onChange={(event) => setDeposit(event.target.value)}
           error={depositSchema.safeParse(deposit).success ? undefined : "Montant invalide"} />}
         {!keeps && <ContractRecap vehicleId={vehicleId} deposit={deposit} />}

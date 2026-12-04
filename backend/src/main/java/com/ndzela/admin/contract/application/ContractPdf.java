@@ -56,7 +56,7 @@ final class ContractPdf {
         document.addAuthor(s.bailleur().legalName());
         document.open();
 
-        Paragraph title = new Paragraph("CONTRAT DE LOCATION DE VÉHICULE", brand.title());
+        Paragraph title = new Paragraph(titleText(), brand.title());
         title.setAlignment(Element.ALIGN_CENTER);
         title.setSpacingAfter(12);
         document.add(title);
@@ -80,6 +80,10 @@ final class ContractPdf {
             case "ML-MOTO-1" -> new SkyersMotoArticles(b, contract, s).write();
             default -> new ContractArticles(b, contract, s).write();
         }
+    }
+
+    private String titleText() {
+        return "ML-MOTO-1".equals(contract.getTemplateVersion()) ? "CONTRAT DE LOCATION DE LA MOTO" : "CONTRAT DE LOCATION DE VÉHICULE";
     }
 
     private void parties() {

@@ -65,6 +65,7 @@ class ContractPdfTest extends AbstractContractTest {
         assertTrue(all.contains("20 000 FCFA"), "the daily rent");
         assertTrue(all.contains("14") && all.contains("2 500 FCFA"), "the 14h cap and its overage rate");
         assertTrue(all.contains("CECAM"), "the Malian arbitration chamber");
+        assertTrue(all.contains("CONTRAT DE LOCATION DE VÉHICULE"), "a car contract is titled \"véhicule\", not \"moto\"");
         for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon", "Caution", "caution"}) {
             assertTrue(!all.contains(left), "wording that should not be on a Mali car contract: " + left);
         }
@@ -88,8 +89,9 @@ class ContractPdfTest extends AbstractContractTest {
         assertTrue(all.contains("9") && all.contains("Orange Money"), "the 9am Orange Money deadline");
         assertTrue(all.contains("18"), "the 18-month ownership transfer");
         assertTrue(all.contains("CECAM"), "the Malian arbitration chamber");
-        for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon"}) {
-            assertTrue(!all.contains(left), "Gabon wording left: " + left);
+        assertTrue(all.contains("CONTRAT DE LOCATION DE LA MOTO"), "a moto contract is titled \"moto\", not \"véhicule\"");
+        for (String left : new String[]{"NDZELA", "Libreville", "gabonais", "gabonaise", "au Gabon", "CONTRAT DE LOCATION DE VÉHICULE"}) {
+            assertTrue(!all.contains(left), "Gabon or car wording left: " + left);
         }
     }
 

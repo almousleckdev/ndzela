@@ -7,6 +7,7 @@ import { SelectField } from "@/components/ui/select-field";
 import type { Uploads, UploadKey } from "@/features/drivers/lib/driver-form";
 import type { DriverFormValues } from "@/features/drivers/schemas/driver";
 import type { TrainingCenter } from "@/features/drivers/types";
+import { vehiclePickerLabel } from "@/features/vehicles/lib/vehicle-type";
 import type { Vehicle } from "@/features/vehicles/types";
 
 interface TrainingStepProps {
@@ -30,8 +31,8 @@ export function TrainingStep({ form, centers, vehicles, currentVehicle, uploads 
       {vehicles && (
         <SelectField
           label={currentVehicle ? "Changer de véhicule" : "Véhicule à assigner *"}
-          placeholder={currentVehicle ? `Garder ${currentVehicle.fleetNumber} · ${currentVehicle.brand} ${currentVehicle.model} · ${currentVehicle.plate}` : vehicles.length === 0 ? "Aucun véhicule disponible" : "Choisir un véhicule"}
-          options={vehicles.map((vehicle) => ({ value: vehicle.id, label: `${vehicle.fleetNumber} · ${vehicle.brand} ${vehicle.model} · ${vehicle.plate}` }))}
+          placeholder={currentVehicle ? `Garder ${vehiclePickerLabel(currentVehicle)}` : vehicles.length === 0 ? "Aucun véhicule disponible" : "Choisir un véhicule"}
+          options={vehicles.map((vehicle) => ({ value: vehicle.id, label: vehiclePickerLabel(vehicle) }))}
           error={formState.errors.vehicleId?.message}
           {...register("vehicleId")}
         />
