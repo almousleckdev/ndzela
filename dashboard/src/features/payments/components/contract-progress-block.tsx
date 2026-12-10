@@ -1,6 +1,7 @@
 import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import type { ContractProgress } from "@/features/payments/types";
 
+const CONTRACT_DAYS = 1248;
 const days = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/ /g, " ");
 
 // The contract since day one: rent days elapsed and paid, money received and still to receive.
@@ -21,6 +22,7 @@ export function ContractProgressBlock({ progress: p }: { progress: ContractProgr
       <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement du contrat">
         <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
+      {p.totalDays > 0 && p.totalDays < CONTRACT_DAYS && <p className="mt-2 text-xs text-slate-500">Jours repris du véhicule : {days(CONTRACT_DAYS - p.totalDays)}</p>}
       <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label}><dt className="text-xs text-slate-500">{s.label}</dt><dd className="text-sm font-semibold text-slate-900">{s.value}</dd></div>

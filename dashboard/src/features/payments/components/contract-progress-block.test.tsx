@@ -43,3 +43,20 @@ describe("ContractProgressBlock, open-ended contract (Mali car or moto)", () => 
     expect(screen.getByText("Reste à régler").nextSibling).toHaveTextContent("-");
   });
 });
+
+describe("ContractProgressBlock, carried-over vehicle days", () => {
+  it("shows the carried-over days line when totalDays is less than 1248", () => {
+    render(<ContractProgressBlock progress={{ ...progress, totalDays: 1048 }} />);
+    expect(screen.getByText("Jours repris du véhicule : 200")).toBeInTheDocument();
+  });
+
+  it("shows nothing extra for a full 1248-day contract", () => {
+    render(<ContractProgressBlock progress={progress} />);
+    expect(screen.queryByText(/Jours repris du véhicule/)).not.toBeInTheDocument();
+  });
+
+  it("shows nothing extra for an open-ended contract (totalDays: 0)", () => {
+    render(<ContractProgressBlock progress={{ ...progress, totalDays: 0, elapsedDays: 0 }} />);
+    expect(screen.queryByText(/Jours repris du véhicule/)).not.toBeInTheDocument();
+  });
+});
