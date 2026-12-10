@@ -12,7 +12,7 @@ export const validDriverValues: DriverFormValues = {
   emergency: { lastName: "Nang Ndong", firstName: "Brigitte", phone: "66685807", relationship: "MOTHER", address: "Akanda, Ciciba" },
   training: { trainingCenterId: "center-1", trainingDate: "2026-10-15", certificateNumber: "" },
   vehicleId: "vehicle-1",
-  contract: { deposit: "500000" },
+  contract: { deposit: "500000", carryOverUsedDays: false },
 };
 
 // The same driver as the API returns it, with dialling codes in the stored numbers.

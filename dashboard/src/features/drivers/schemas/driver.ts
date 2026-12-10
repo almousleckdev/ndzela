@@ -49,7 +49,7 @@ export const driverSchema = z.object({
     certificateNumber: z.string().trim().max(50, "50 caractères maximum"),
   }),
   vehicleId: z.string(),
-  contract: z.object({ deposit: depositSchema }),
+  contract: z.object({ deposit: depositSchema, carryOverUsedDays: z.boolean() }),
 });
 
 export type DriverFormValues = z.infer<typeof driverSchema>;

@@ -13,6 +13,7 @@ import { DEFAULT_DEPOSIT, depositSchema } from "@/features/contracts/schemas";
 import { driversService } from "@/features/drivers/services/drivers.service";
 import { vehiclePickerLabel } from "@/features/vehicles/lib/vehicle-type";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
+import { VehicleUsageField } from "@/features/vehicles/components/vehicle-usage-field";
 import type { Driver } from "@/features/drivers/types";
 
 // Gives an available vehicle to a driver who has none.
@@ -21,6 +22,8 @@ export function AssignVehicleDialog({ driver, onClose, onSaved }: { driver: Driv
   const vehicles = useFetch(() => vehiclesService.list({ status: "AVAILABLE", q: "", page: 0, size: 100 }));
   const [vehicleId, setVehicleId] = useState("");
   const [deposit, setDeposit] = useState(DEFAULT_DEPOSIT);
+  const [carryOver, setCarryOver] = useState(false);
+  const [usedDays, setUsedDays] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const items = vehicles.data?.items ?? [];
   // A driver whose car was taken keeps his contract: the new car continues it.
@@ -30,7 +33,7 @@ export function AssignVehicleDialog({ driver, onClose, onSaved }: { driver: Driv
     if (!vehicleId || (!keeps && !depositSchema.safeParse(deposit).success)) return;
     setIsSaving(true);
     try {
-      await driversService.assignVehicle(driver.id, vehicleId, keeps ? Math.max(driver.contract?.deposit ?? 1, 1) : Number(deposit));
+      await driversService.assignVehicle(driver.id, vehicleId, keeps ? Math.max(driver.contract?.deposit ?? 1, 1) : Number(deposit), !keeps && carryOver);
       addToast({ title: "Succès", description: keeps ? "Véhicule affecté : le contrat continue." : "Véhicule affecté et contrat créé.", type: "success" });
       onSaved();
     } catch (error) {
@@ -47,7 +50,8 @@ export function AssignVehicleDialog({ driver, onClose, onSaved }: { driver: Driv
           options={items.map((vehicle) => ({ value: vehicle.id, label: vehiclePickerLabel(vehicle) }))} />
         {keeps ? <p className="text-sm text-slate-600">Le contrat {driver.contract?.contractNumber} continue avec ce véhicule, sans repartir de zéro.</p> : <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Un nouveau contrat est créé avec ce véhicule." value={deposit} onChange={(event) => setDeposit(event.target.value)}
           error={depositSchema.safeParse(deposit).success ? undefined : "Montant invalide"} />}
-        {!keeps && <ContractRecap vehicleId={vehicleId} deposit={deposit} />}
+        {!keeps && <VehicleUsageField vehicleId={vehicleId} onCarryOverChange={(checked, days) => { setCarryOver(checked); setUsedDays(days); }} />}
+        {!keeps && <ContractRecap vehicleId={vehicleId} deposit={deposit} usedDays={carryOver ? usedDays : 0} />}
         <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
           <Button variant="outline" onClick={onClose}>Annuler</Button>
           <Button onClick={save} isLoading={isSaving} disabled={!vehicleId || (!keeps && !depositSchema.safeParse(deposit).success)}>Affecter</Button>

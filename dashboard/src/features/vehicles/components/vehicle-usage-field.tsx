@@ -7,7 +7,7 @@ import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
 
 // Lets staff with the permission carry a used vehicle's elapsed billable days onto a new driver's contract.
-export function VehicleUsageField({ vehicleId, onCarryOverChange }: { vehicleId?: string; onCarryOverChange: (carryOver: boolean) => void }) {
+export function VehicleUsageField({ vehicleId, onCarryOverChange }: { vehicleId?: string; onCarryOverChange: (carryOver: boolean, usedDays: number) => void }) {
   const { can } = usePermissions();
   const usage = useAsync(() => (vehicleId ? vehiclesService.usage(vehicleId) : Promise.resolve(null)), [vehicleId]);
 
@@ -17,7 +17,7 @@ export function VehicleUsageField({ vehicleId, onCarryOverChange }: { vehicleId?
     <Checkbox
       label="Reprendre à partir du jour N+1"
       description={`Ce véhicule a déjà été utilisé ${usage.data.usedDays} jours.`}
-      onChange={(event) => onCarryOverChange(event.target.checked)}
+      onChange={(event) => onCarryOverChange(event.target.checked, usage.data!.usedDays)}
     />
   );
 }

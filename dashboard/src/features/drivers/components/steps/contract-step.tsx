@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
@@ -8,6 +8,7 @@ import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { ContractRecap } from "@/features/contracts/components/contract-recap";
 import type { Contract } from "@/features/contracts/types";
 import type { DriverFormValues } from "@/features/drivers/schemas/driver";
+import { VehicleUsageField } from "@/features/vehicles/components/vehicle-usage-field";
 import type { Vehicle } from "@/features/vehicles/types";
 
 interface ContractStepProps {
@@ -40,6 +41,8 @@ function depositMode(vehicle?: Vehicle | null): "editable" | "fixed" | "hidden" 
 export function ContractStep({ form, vehicle, existing, updateExisting, onToggleUpdate, startDate, onStartDateChange }: ContractStepProps) {
   const { register, formState, watch, setValue } = form;
   const mode = depositMode(vehicle);
+  const [usedDays, setUsedDays] = useState(0);
+  const carryOver = watch("contract.carryOverUsedDays");
 
   useEffect(() => {
     if (mode === "fixed") setValue("contract.deposit", MALI_MOTO_DEPOSIT, { shouldValidate: true });
@@ -85,9 +88,10 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
       {mode === "fixed" && (
         <FormField label="Caution (FCFA)" inputMode="numeric" disabled value={MALI_MOTO_DEPOSIT} hint="Caution fixée par le contrat moto, non modifiable." />
       )}
+      <VehicleUsageField vehicleId={watch("vehicleId")} onCarryOverChange={(checked, days) => { setValue("contract.carryOverUsedDays", checked); setUsedDays(days); }} />
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Récapitulatif financier</h3>
-        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} />
+        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={carryOver ? usedDays : 0} />
       </div>
       <p className="text-xs text-slate-500">Après la création du compte, le contrat en français s&apos;affiche pour impression.</p>
     </div>

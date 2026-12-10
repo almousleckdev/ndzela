@@ -11,10 +11,10 @@ import { contractsService } from "@/features/contracts/services/contracts.servic
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 // The contract's financial terms for this car and deposit, computed by the server (rent from the car
-export function ContractRecap({ vehicleId, deposit }: { vehicleId: string; deposit: string }) {
+export function ContractRecap({ vehicleId, deposit, usedDays = 0 }: { vehicleId: string; deposit: string; usedDays?: number }) {
   const debounced = useDebounced(deposit);
   const valid = Boolean(vehicleId) && depositSchema.safeParse(debounced).success;
-  const terms = useAsync(() => (valid ? contractsService.preview(vehicleId, Number(debounced)) : Promise.resolve(null)), [valid, vehicleId, debounced]);
+  const terms = useAsync(() => (valid ? contractsService.preview(vehicleId, Number(debounced), usedDays) : Promise.resolve(null)), [valid, vehicleId, debounced, usedDays]);
 
   if (!vehicleId) return <p className="text-sm text-slate-500">Choisissez d&apos;abord un véhicule à l&apos;étape précédente.</p>;
   if (!valid) return <p className="text-sm text-slate-500">Saisissez la caution pour voir le récapitulatif.</p>;

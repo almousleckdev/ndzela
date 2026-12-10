@@ -56,7 +56,7 @@ export const driversService = {
 
   remove: (id: string) => apiClient(`/drivers/${id}`, { method: "DELETE" }),
 
-  assignVehicle: (id: string, vehicleId: string, deposit: number) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "POST", body: { vehicleId, deposit } }),
+  assignVehicle: (id: string, vehicleId: string, deposit: number, carryOverUsedDays = false) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "POST", body: { vehicleId, deposit, carryOverUsedDays } }),
 
   changeVehicle: (id: string, vehicleId: string) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "PUT", body: { vehicleId } }),
 

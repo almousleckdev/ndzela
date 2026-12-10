@@ -49,6 +49,6 @@ describe("VehicleUsageField", () => {
     const checkbox = await screen.findByRole("checkbox");
     fireEvent.click(checkbox);
 
-    expect(onCarryOverChange).toHaveBeenCalledWith(true);
+    expect(onCarryOverChange).toHaveBeenCalledWith(true, 200);
   });
 });
