@@ -45,8 +45,8 @@ public class ContractController {
     }
 
     @PostMapping("/preview")
-    @PreAuthorize("hasAuthority('drivers:create')")
+    @PreAuthorize("hasAuthority('drivers:create') and (#request.usedDays() == 0 or hasAuthority('vehicles:carry_over_days'))")
     public ContractTerms preview(@Valid @RequestBody ContractPreviewRequest request) {
-        return contracts.preview(request.vehicleId(), request.deposit());
+        return contracts.preview(request.vehicleId(), request.deposit(), request.usedDays());
     }
 }

@@ -49,26 +49,28 @@ public class ContractService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public ContractTerms preview(UUID vehicleId, BigDecimal deposit) {
-        return preview(vehicleId, deposit, Instant.now());
+    public ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays) {
+        return preview(vehicleId, deposit, usedDays, Instant.now());
     }
 
     // Testable overload: the noon cutoff (ADR-0052) is decided from `now`, never read from the clock directly.
-    ContractTerms preview(UUID vehicleId, BigDecimal deposit, Instant now) {
+    ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, Instant now) {
         UUID countryId = TenantHolder.requireCountry();
         Country country = country(countryId);
         requireTemplate(country);
         ZoneId zone = ZoneId.of(country.getTimezone());
         var vehicle = vehicleService.get(vehicleId);
         ContractKind kind = ContractKinds.resolve(country.getCode(), vehicle.vehicleType());
-        return termsOf(kind, today(now, zone), vehicle.dailyRent(), deposit, afterNoon(now, zone));
+        return termsOf(kind, today(now, zone), vehicle.dailyRent(), deposit, afterNoon(now, zone), usedDays);
     }
 
     // The financial shape of the contract: Gabon's staff-entered fixed-term deposit, or Mali's open-ended,
-    // server-fixed one (the caller-supplied deposit is never trusted for Mali).
-    private static ContractTerms termsOf(ContractKind kind, LocalDate start, BigDecimal dailyRent, BigDecimal deposit, boolean startDayHalf) {
+    // server-fixed one (the caller-supplied deposit is never trusted for Mali). `usedDays` (a previously-used
+    // vehicle's already-elapsed billable days) only ever shortens Gabon's fixed-term shape; Mali's open-ended
+    // kinds have no day count to shorten, so they ignore it.
+    private static ContractTerms termsOf(ContractKind kind, LocalDate start, BigDecimal dailyRent, BigDecimal deposit, boolean startDayHalf, int usedDays) {
         return switch (kind) {
-            case GABON_CAR -> ContractTerms.of(start, dailyRent, deposit, true, startDayHalf);
+            case GABON_CAR -> ContractTerms.of(start, dailyRent, deposit, true, startDayHalf, usedDays);
             case MALI_CAR -> ContractTerms.openEnded(start, dailyRent, BigDecimal.ZERO);
             case MALI_MOTO -> ContractTerms.openEnded(start, dailyRent, new BigDecimal("23700"));
         };
@@ -86,7 +88,7 @@ public class ContractService {
         ZoneId zone = ZoneId.of(country.getTimezone());
         var vehicleType = vehicleService.get(seed.vehicleId()).vehicleType();
         ContractKind kind = ContractKinds.resolve(country.getCode(), vehicleType);
-        ContractTerms terms = termsOf(kind, today(now, zone), seed.dailyRent(), seed.deposit(), afterNoon(now, zone));
+        ContractTerms terms = termsOf(kind, today(now, zone), seed.dailyRent(), seed.deposit(), afterNoon(now, zone), seed.usedDays());
         Contract contract = Contract.builder()
                 .contractNumber(numbering.next(country))
                 .driverId(seed.driverId())
@@ -105,8 +107,9 @@ public class ContractService {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessRuleViolationException("CONTRACT_ALREADY_ACTIVE", "This driver or this vehicle already has an active contract.");
         }
+        boolean carriedOver = kind == ContractKind.GABON_CAR && seed.usedDays() > 0;
         audit.record("CONTRACT_CREATED", "CONTRACT", contract.getId().toString(), contract.getContractNumber(), seed.countryId(),
-                "deposit " + terms.deposit().toPlainString() + ", rent " + terms.dailyRent().toPlainString());
+                "deposit " + terms.deposit().toPlainString() + ", rent " + terms.dailyRent().toPlainString() + (carriedOver ? ", " + seed.usedDays() + " jours repris" : ""));
         return ContractResponse.from(contract);
     }
 

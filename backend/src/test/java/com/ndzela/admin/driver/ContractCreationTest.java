@@ -3,6 +3,7 @@ package com.ndzela.admin.driver;
 import com.ndzela.admin.contract.domain.BillingCalendar;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -18,6 +19,7 @@ import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -122,11 +124,27 @@ class ContractCreationTest extends AbstractContractTest {
         long totalPrice = halfDay ? 23000L * 1247 + 11500 : 23000L * 1248;
 
         String vehicle = newVehicle(manager);
-        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager).andExpect(status().isOk())
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0}", manager).andExpect(status().isOk())
                 .andExpect(jsonPath("$.billableDays").value(1248)).andExpect(jsonPath("$.totalPrice").value(totalPrice)).andExpect(jsonPath("$.dailyRent").value(23000));
-        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":0}", manager).andExpect(status().isBadRequest());
-        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", viewer).andExpect(status().isForbidden());
-        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", root).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("COUNTRY_REQUIRED"));
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":0,\"usedDays\":0}", manager).andExpect(status().isBadRequest());
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0}", viewer).andExpect(status().isForbidden());
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0}", root).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("COUNTRY_REQUIRED"));
         assertEquals(0, rows("select count(*) from contracts"));
+    }
+
+    @Test
+    void previewRejectsNonZeroUsedDaysWithoutTheCarryOverPermission() throws Exception {
+        String vehicle = newVehicle(manager);
+
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}", manager).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void previewAllowsNonZeroUsedDaysWithTheCarryOverPermission() throws Exception {
+        String vehicle = newVehicle(manager);
+
+        send(post("/api/v1/contracts/preview").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}").header("X-Country", "GA"), root)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.billableDays").value(1048));
     }
 }
