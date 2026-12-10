@@ -174,4 +174,10 @@ class DriverCreationTest extends AbstractDriverTest {
 
         multipartCreate(body().build(), PNG, root, "GA").andExpect(status().isCreated());
     }
+
+    @Test
+    void createDriverRejectsCarryOverWithoutThePermission() throws Exception {
+        createDriver(manager, body().root("contract", java.util.Map.of("deposit", 250000, "carryOverUsedDays", true)))
+                .andExpect(status().isForbidden());
+    }
 }

@@ -82,7 +82,7 @@ public class DriverController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('drivers:create')")
+    @PreAuthorize("hasAuthority('drivers:create') and (!#request.contract().carryOverUsedDays() or hasAuthority('vehicles:carry_over_days'))")
     public DriverResponse create(@Valid @RequestPart("data") CreateDriverRequest request,
                                  @RequestPart(value = "photo", required = false) MultipartFile photo,
                                  @RequestPart(value = "licence", required = false) MultipartFile licence,
@@ -155,9 +155,9 @@ public class DriverController {
     }
 
     @PostMapping("/{id}/vehicle")
-    @PreAuthorize("hasAuthority('drivers:update')")
+    @PreAuthorize("hasAuthority('drivers:update') and (!#request.carryOverUsedDays() or hasAuthority('vehicles:carry_over_days'))")
     public DriverResponse assignVehicle(@PathVariable UUID id, @Valid @RequestBody AssignVehicleRequest request) {
-        return drivers.assignVehicle(id, request.vehicleId(), request.deposit());
+        return drivers.assignVehicle(id, request.vehicleId(), request.deposit(), request.carryOverUsedDays());
     }
 
     @PutMapping("/{id}/vehicle")

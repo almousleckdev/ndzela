@@ -42,7 +42,7 @@ class VehicleConcurrencyTest extends AbstractDriverTest {
             String vehicle = newVehicle(manager);
             String driver = driverWithoutVehicle(manager, center);
 
-            race(() -> postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager).andReturn().getResponse().getStatus(),
+            race(() -> postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager).andReturn().getResponse().getStatus(),
                  () -> postJson("/api/v1/vehicles/" + vehicle + "/status", "{\"status\":\"IN_MAINTENANCE\",\"reason\":\"test\"}", manager).andReturn().getResponse().getStatus());
 
             assertConsistent(vehicle);
@@ -58,7 +58,7 @@ class VehicleConcurrencyTest extends AbstractDriverTest {
             String edit = com.ndzela.admin.vehicle.VehicleApiTest.json(jdbc.queryForObject("select fleet_number from vehicles where id = ?::uuid", String.class, vehicle),
                     jdbc.queryForObject("select plate from vehicles where id = ?::uuid", String.class, vehicle)).replace("Blanc", "Rouge");
 
-            race(() -> postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager).andReturn().getResponse().getStatus(),
+            race(() -> postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager).andReturn().getResponse().getStatus(),
                  () -> send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/vehicles/" + vehicle)
                          .contentType("application/json").content(edit), manager).andReturn().getResponse().getStatus());
 

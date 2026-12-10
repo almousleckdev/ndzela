@@ -27,7 +27,7 @@ class DriverIsolationTest extends AbstractDriverTest {
         send(post(base + "/reactivate"), admin).andExpect(status().isNotFound());
         send(delete(base), manager).andExpect(status().isNotFound());
         postJson(base + "/vehicle/remove", REASON, manager).andExpect(status().isNotFound());
-        postJson(base + "/vehicle", "{\"vehicleId\":\"" + gabonVehicle + "\",\"deposit\":250000}", manager).andExpect(status().isNotFound());
+        postJson(base + "/vehicle", "{\"vehicleId\":\"" + gabonVehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager).andExpect(status().isNotFound());
     }
 
     @Test

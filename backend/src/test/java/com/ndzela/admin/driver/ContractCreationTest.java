@@ -99,7 +99,7 @@ class ContractCreationTest extends AbstractContractTest {
         assertEquals("Fin de contrat", jdbc.queryForObject("select end_reason from contracts", String.class));
         assertEquals(1, auditRows("CONTRACT_TERMINATED"));
 
-        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":300000}", manager).andExpect(status().isOk())
+        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":300000,\"carryOverUsedDays\":false}", manager).andExpect(status().isOk())
                 .andExpect(jsonPath("$.contract.contractNumber").value("NDZ-00000002")).andExpect(jsonPath("$.contract.deposit").value(300000));
         postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\"}", manager).andExpect(status().isBadRequest());
         assertEquals(2, rows("select count(*) from contracts"));

@@ -103,7 +103,7 @@ class DriverReleasesVehicleTest extends AbstractDriverTest {
         assertEquals(1, rows("select count(*) from driver_pauses where cause = 'NO_CAR' and ended_on is null"));
 
         String next = newVehicle(manager);
-        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + next + "\",\"deposit\":250000}", manager).andExpect(status().isOk())
+        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + next + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager).andExpect(status().isOk())
                 .andExpect(jsonPath("$.contract.id").value(contract)).andExpect(jsonPath("$.vehicle.id").value(next));
 
         assertEquals(1, rows("select count(*) from contracts"));

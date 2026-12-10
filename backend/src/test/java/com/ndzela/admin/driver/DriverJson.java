@@ -50,7 +50,7 @@ public final class DriverJson {
         root.put("emergency", emergency);
         root.put("training", training);
         root.put("vehicleId", vehicleId);
-        root.put("contract", new LinkedHashMap<>(Map.of("deposit", 250000)));
+        root.put("contract", new LinkedHashMap<>(Map.of("deposit", 250000, "carryOverUsedDays", false)));
         root.put("password", "Secret123");
     }
 

@@ -13,7 +13,7 @@ public record CreateDriverRequest(
         @NotNull @Valid EmergencyContact emergency,
         @NotNull @Valid TrainingInfo training,
         @NotNull UUID vehicleId,
-        @NotNull @Valid ContractInput contract,
+        @NotNull @Valid CreateContractInput contract,
         @NotBlank @Size(min = 8, max = 72) String password
 ) {
     // Never prints the password.

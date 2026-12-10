@@ -33,9 +33,10 @@ public class DriverAssignmentService {
     private final ContractService contractService;
     private final AuditService audit;
     private final DriverPauseService pauses;
+    private final VehicleUsageService usage;
 
     @Transactional
-    public void assign(Driver driver, UUID vehicleId, BigDecimal deposit) {
+    public void assign(Driver driver, UUID vehicleId, BigDecimal deposit, boolean carryOverUsedDays) {
         TenantHolder.requireCountry();
         if (assignments.findByDriverIdAndEndedAtIsNull(driver.getId()).isPresent()) {
             throw new BusinessRuleViolationException("DRIVER_HAS_VEHICLE", "This driver already has a vehicle.");
@@ -48,7 +49,8 @@ public class DriverAssignmentService {
             contractService.changeVehicle(waiting.id(), vehicleId, DriverContractSnapshots.of(driver, vehicle));
             pauses.closeIfOpen(driver, PauseCause.NO_CAR);
         } else {
-            contractService.open(new ContractSeed(driver.getCountryId(), driver.getId(), vehicleId, vehicle.dailyRent(), deposit, DriverContractSnapshots.of(driver, vehicle)));
+            int usedDays = carryOverUsedDays ? usage.usedDaysOf(vehicleId) : 0;
+            contractService.open(new ContractSeed(driver.getCountryId(), driver.getId(), vehicleId, vehicle.dailyRent(), deposit, DriverContractSnapshots.of(driver, vehicle), usedDays));
         }
         audit.record("DRIVER_VEHICLE_ASSIGNED", "DRIVER", driver.getId().toString(), label(driver), driver.getCountryId(),
                 vehicle.fleetNumber() + " " + vehicle.plate());

@@ -30,7 +30,7 @@ class DriverAssignmentTest extends AbstractDriverTest {
         String driver = driverWith(newVehicle(manager));
         String spare = newVehicle(manager);
 
-        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + spare + "\",\"deposit\":250000}", manager)
+        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + spare + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager)
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DRIVER_HAS_VEHICLE"));
         assertEquals("AVAILABLE", jdbc.queryForObject("select status from vehicles where id = ?::uuid", String.class, spare));
     }
@@ -41,7 +41,7 @@ class DriverAssignmentTest extends AbstractDriverTest {
         driverWith(vehicle);
         String lonelyDriver = driverWithoutVehicle(manager, center);
 
-        postJson("/api/v1/drivers/" + lonelyDriver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager)
+        postJson("/api/v1/drivers/" + lonelyDriver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager)
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("VEHICLE_NOT_AVAILABLE"));
     }
 
@@ -55,7 +55,7 @@ class DriverAssignmentTest extends AbstractDriverTest {
         postJson("/api/v1/drivers/" + driver + "/vehicle/remove", REASON, manager)
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NO_ACTIVE_CONTRACT"));
 
-        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000}", manager)
+        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":false}", manager)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.vehicle.status").value("ASSIGNED"));
 
         assertEquals(2, rows("select count(*) from vehicle_assignments"));
@@ -115,5 +115,14 @@ class DriverAssignmentTest extends AbstractDriverTest {
         assertEquals(1, statuses.stream().filter(code -> code == 422).count(), statuses.toString());
         assertEquals(1, rows("select count(*) from vehicle_assignments where ended_at is null"));
         assertEquals(1, rows("select count(*) from drivers"));
+    }
+
+    @Test
+    void assignVehicleRejectsCarryOverWithoutThePermission() throws Exception {
+        String driver = driverWithoutVehicle(manager, center);
+        String vehicle = newVehicle(manager);
+
+        postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":true}", manager)
+                .andExpect(status().isForbidden());
     }
 }
