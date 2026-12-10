@@ -27,6 +27,7 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | `payments` (cancel_days) | cancel_days | Implemented, V66 (2026-11-18, [ADR-0043](../adr/0043-cancelled-rent-days.md)). `payments:cancel_days` (SUPER_ADMIN, ADMIN) cancels rent days a driver does not owe. |
 | `drivers` (archive) | archive | Implemented, V65 (2026-11-17, [ADR-0042](../adr/0042-resigned-drivers-are-archived.md)). `drivers:archive` (SUPER_ADMIN, ADMIN) archives a driver who resigned. |
 | `training_centers` | manage | Implemented (GESTIONNAIRE) |
+| `vehicles` (carry_over_days) | carry_over_days | Implemented, V82 (2026-12-10, [ADR-0055](../adr/0055-carrying-a-used-vehicles-days-to-its-next-driver.md)). `vehicles:carry_over_days` (SUPER_ADMIN, ADMIN; assignable to any role) lets staff shorten a new driver's Gabon car contract by the vehicle's already-elapsed billable days from its previous driver, on `POST /contracts/preview`, `POST /drivers` and `POST /drivers/{id}/vehicle`. |
 | `countries` | read | Implemented (granted to every role by migration V7; lists countries for the super admin's selector) |
 
 `users`/`roles` are the **administrative resources** subject to anti-escalation in `AccessPolicy`.

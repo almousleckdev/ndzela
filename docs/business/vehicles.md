@@ -31,7 +31,8 @@ At the end of the form a **Récapitulatif** shows all the entered details before
 - **Form (Decided):** the year is a plain numeric field (1990 to next year); the colour is a colour picker with common swatches (stored as a hex value, older text values still display). Assignment moves `AVAILABLE` to `ASSIGNED`; the end of a contract returns it to `AVAILABLE` or hands it over (ownership transfer, **Open**).
 - The contract lists equipment supplied with the car (branding, LED roof screen, GPS, remote blocking, charging cable, charging access card); whether equipment is stored per car is **Open** (Proposed: a fixed equipment list in the country's contract template).
 - Cars with contract history are never hard-deleted.
+- A Gabon car's prior service with an earlier driver can shorten the next (different driver's) contract, if staff opt in: [ADR-0055](../adr/0055-carrying-a-used-vehicles-days-to-its-next-driver.md).
 
 ## Permissions (Proposed)
 
-`vehicles:read`, `vehicles:create`, `vehicles:update`, `vehicles:delete`. **Gestionnaire** manages vehicles (Decided).
+`vehicles:read`, `vehicles:create`, `vehicles:update`, `vehicles:delete`. **Gestionnaire** manages vehicles (Decided). `vehicles:carry_over_days` (SUPER_ADMIN, ADMIN by default, assignable to any role) lets staff carry a used car's elapsed days onto its next driver's contract ([ADR-0055](../adr/0055-carrying-a-used-vehicles-days-to-its-next-driver.md)).

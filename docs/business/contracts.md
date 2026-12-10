@@ -26,6 +26,10 @@ A contract can be **updated while it is active**: editing a driver (Chauffeurs, 
 
 In "Modifier le chauffeur" (holders of `contracts:update`, driver with an active contract), staff can **change the car** (step 3) and **correct the start date** (step 4). The contract stays the same: number, rent, total price, deposit and dates are unchanged by a car change, even when the new car's rent differs; the printed vehicle and parties are refreshed and the revision counted. The start date can move (today to 90 days ahead, end date following) **only while no payment, waiver, fee, reversal or incident is recorded** on the contract. Endpoints `PUT /drivers/{id}/vehicle` and `PUT /drivers/{id}/contract/start-date`; audit `CONTRACT_VEHICLE_CHANGED`, `CONTRACT_RESCHEDULED`.
 
+## Carrying a used vehicle's days to its next driver (Implemented, 2026-12-10, [ADR-0055](../adr/0055-carrying-a-used-vehicles-days-to-its-next-driver.md))
+
+Gabon car contracts only. When a car that already served a previous driver is given to a *different, new* driver, a staff member holding `vehicles:carry_over_days` (SUPER_ADMIN, ADMIN by default) may opt, in the driver-creation wizard or the "Affecter un véhicule" dialog, to shorten the new driver's contract by the car's already-elapsed billable days instead of starting fresh at 1,248. The option only appears when the car has prior usage and the user holds the permission; the server enforces the same permission on `POST /contracts/preview`, `POST /drivers` and `POST /drivers/{id}/vehicle` regardless of what the UI shows. No new audit action: `CONTRACT_CREATED`'s detail gains a "N jours repris" suffix when it applies.
+
 ## Contract text of 2026-11-12
 
 **3.3** lists "Casier judiciaire de moins de 3 mois" instead of "Justificatif de domicile de moins de 3 mois" (the third document uploaded in the wizard is the criminal record). **6** no longer requires "Effectuer en moyenne 3 recharges par semaine" (the 6 rides a day stay). Applies to every contract printed from now on, like the 2026-10-20 text.
