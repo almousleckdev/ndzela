@@ -1,7 +1,9 @@
 package com.ndzela.admin.driver.application;
 
+import com.ndzela.admin.common.exception.ResourceNotFoundException;
 import com.ndzela.admin.driver.domain.VehicleAssignment;
 import com.ndzela.admin.driver.domain.VehicleAssignmentRepository;
+import com.ndzela.admin.vehicle.application.VehicleService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,14 +27,25 @@ import static org.mockito.Mockito.when;
 class VehicleUsageServiceTest {
     @Mock
     private VehicleAssignmentRepository assignments;
+    @Mock
+    private VehicleService vehicleService;
 
     private VehicleUsageService service;
     private UUID vehicleId;
 
     @BeforeEach
     void setUp() {
-        service = new VehicleUsageService(assignments);
+        service = new VehicleUsageService(assignments, vehicleService);
         vehicleId = UUID.randomUUID();
+        lenient().when(vehicleService.get(vehicleId)).thenReturn(null);
+    }
+
+    @Test
+    void rejectsAVehicleTheCallerCannotSee() {
+        when(vehicleService.get(vehicleId)).thenThrow(new ResourceNotFoundException("Vehicle not found."));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.usedDaysOf(vehicleId));
+        verify(assignments, never()).findAllByVehicleIdAndEndedAtIsNotNull(vehicleId);
     }
 
     private static VehicleAssignment ended(UUID driverId, UUID vehicleId, String assignedAt, String endedAt) {

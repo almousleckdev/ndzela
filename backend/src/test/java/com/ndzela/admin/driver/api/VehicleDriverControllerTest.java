@@ -15,11 +15,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VehicleDriverControllerTest extends AbstractIntegrationTest {
     private User manager;
     private User caissier;
+    private User maliManager;
 
     @BeforeEach
     void people() {
         manager = staff("ga.manager@ndzela.test", "GA", "GESTIONNAIRE");
         caissier = staff("ga.caissier@ndzela.test", "GA", "CAISSIER");
+        maliManager = staff("ml.manager@ndzela.test", "ML", "GESTIONNAIRE");
     }
 
     private String createVehicleId() throws Exception {
@@ -46,5 +48,13 @@ class VehicleDriverControllerTest extends AbstractIntegrationTest {
 
         mvc.perform(get("/api/v1/vehicles/" + vehicleId + "/usage").header("Authorization", bearer(caissier)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void usageEndpointIsScopedToTheCallersCountry() throws Exception {
+        String gabonVehicleId = createVehicleId();
+
+        mvc.perform(get("/api/v1/vehicles/" + gabonVehicleId + "/usage").header("Authorization", bearer(maliManager)))
+                .andExpect(status().isNotFound());
     }
 }
