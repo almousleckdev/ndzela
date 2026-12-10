@@ -31,6 +31,7 @@ export const PERMISSIONS = {
   VEHICLES_UPDATE: "vehicles:update",
   VEHICLES_DELETE: "vehicles:delete",
   VEHICLES_EXPORT: "vehicles:export",
+  VEHICLES_CARRY_OVER_DAYS: "vehicles:carry_over_days",
   DRIVERS_READ: "drivers:read",
   DRIVERS_CREATE: "drivers:create",
   DRIVERS_UPDATE: "drivers:update",
@@ -146,6 +147,7 @@ const ACTION_LABELS: Record<string, string> = {
   terminate: "Clôturer un contrat (loyers payés)",
   cancel_days: "Annuler des jours de loyer (non dus)",
   reschedule_days: "Rééchelonner des jours de loyer (fin de contrat)",
+  carry_over_days: "Reprendre les jours déjà utilisés d'un véhicule",
   partial_payment: "Autoriser le paiement partiel (3 jours ou plus)",
 };
 
