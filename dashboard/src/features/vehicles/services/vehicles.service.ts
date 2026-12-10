@@ -29,6 +29,8 @@ export const vehiclesService = {
 
   currentDriver: (id: string) => apiClient<Driver | undefined>(`/vehicles/${id}/driver`),
 
+  usage: (id: string) => apiClient<{ usedDays: number }>(`/vehicles/${id}/usage`),
+
   counts: () => apiClient<VehicleCounts>("/vehicles/counts"),
 
   create: (values: VehicleValues) => apiClient<Vehicle>("/vehicles", { method: "POST", body: toBody(values) }),
