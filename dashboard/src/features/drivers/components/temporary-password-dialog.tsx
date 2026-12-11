@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { generateTemporaryPassword } from "@/features/drivers/lib/temporary-password";
+import { generateTemporaryPassword } from "@/lib/temporary-password";
 import { passwordSchema, type PasswordValues } from "@/features/drivers/schemas/driver";
 
 interface TemporaryPasswordDialogProps {

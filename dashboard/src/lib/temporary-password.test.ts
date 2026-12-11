@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateTemporaryPassword } from "@/features/drivers/lib/temporary-password";
+import { generateTemporaryPassword } from "@/lib/temporary-password";
 
 describe("generateTemporaryPassword", () => {
   it("makes 12 characters with a lower-case letter, an upper-case letter and a digit", () => {
