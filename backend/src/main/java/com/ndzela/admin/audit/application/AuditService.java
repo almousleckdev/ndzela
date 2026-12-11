@@ -9,6 +9,7 @@ import com.ndzela.admin.country.domain.CountryRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,13 @@ public class AuditService {
         save(email, success ? "LOGIN_SUCCESS" : "LOGIN_FAILED", "USER", null, email, countryId, success ? SUCCESS : FAILURE, reason, null);
     }
 
+    // Logout has no authenticated principal in the security context by the time the refresh cookie is
+    // read, so the actor is passed explicitly - the same reason recordSignIn takes it as a parameter.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordLogout(String email, UUID countryId) {
+        save(email, "LOGOUT", "USER", null, email, countryId, SUCCESS, null, null);
+    }
+
     private void save(String actor, String action, String targetType, String targetId, String targetLabel, UUID countryId,
                       String result, String reason, String details) {
         logs.save(AuditLog.builder()
@@ -78,7 +86,11 @@ public class AuditService {
 
     private static String currentActor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.isAuthenticated() ? authentication.getName() : "system";
+        // Spring marks its own AnonymousAuthenticationToken authenticated=true, so isAuthenticated() alone
+        // can't tell "nobody signed in" from "a real principal" - without this check its name
+        // ("anonymousUser") would be recorded as the actor instead of falling back to "system".
+        boolean signedIn = authentication != null && authentication.isAuthenticated() && !(authentication instanceof AnonymousAuthenticationToken);
+        return signedIn ? authentication.getName() : "system";
     }
 
     private static String currentActorName() {

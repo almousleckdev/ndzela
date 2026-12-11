@@ -49,6 +49,7 @@ export const ACTION_LABELS: Record<string, string> = {
   CONTRACT_TERMINATED: "Contrat résilié",
   LOGIN_SUCCESS: "Connexion réussie",
   LOGIN_FAILED: "Connexion échouée",
+  LOGOUT: "Déconnexion",
   PAGE_VIEWED: "Page consultée",
   ACCOUNTS_EXPORTED: "Export des comptes chauffeurs",
   ACCOUNT_LOCKED: "Compte verrouillé",

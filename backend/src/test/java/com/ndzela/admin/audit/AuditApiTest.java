@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class AuditApiTest extends AbstractIntegrationTest {
@@ -76,5 +77,15 @@ class AuditApiTest extends AbstractIntegrationTest {
     void requiresTheAuditReadPermission() throws Exception {
         list(staff("ga.viewer@ndzela.test", "GA", "VIEWER"), "").andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/audit")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theResponseIncludesTheRequestIpAddressAndCorrelationId() throws Exception {
+        mvc.perform(post("/api/v1/audit/page-views").header("Authorization", bearer(gabonAdmin))
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"page\":\"DRIVERS\"}"))
+                .andExpect(status().isNoContent());
+
+        list(gabonAdmin, "?action=PAGE_VIEWED").andExpect(jsonPath("$.items[0].ipAddress").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].requestId").isNotEmpty());
     }
 }

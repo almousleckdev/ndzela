@@ -103,7 +103,7 @@ export function SessionsTab({ onRecord }: { onRecord: (session: ChargingSessionR
   return (
     <>
       <Tabs tabs={KIND_TABS} value={kind} onChange={(next) => { setKind(next); query.setPage(0); }} label="Type de sessions" />
-      <SessionUsageBand kind={kind} />
+      {can(PERMISSIONS.FINANCE_STATS_READ) && <SessionUsageBand kind={kind} />}
       <Panel>
       <Toolbar start={(
         <>

@@ -54,6 +54,7 @@ export const PERMISSIONS = {
   PAYMENTS_RESCHEDULE_DAYS: "payments:reschedule_days",
   ARREARS_READ: "arrears:read",
   ARREARS_MANAGE: "arrears:manage",
+  FINANCE_STATS_READ: "finance_stats:read",
   DASHBOARD_READ: "dashboard:read",
   INCIDENTS_DECLARE: "incidents:declare",
   CHARGING_READ: "charging:read",
@@ -127,10 +128,11 @@ const RESOURCE_LABELS: Record<string, string> = {
   inquiries: "Candidatures et messages du site",
   free_charging: "Gratuité du dimanche",
   arrears: "Impayés",
+  finance_stats: "Statistiques financières",
 };
 
 // Business resources first, platform administration last.
-const RESOURCE_ORDER = ["dashboard", "transactions", "accounts", "cash", "reports", "users", "roles", "countries", "audit", "vehicles", "drivers", "contracts", "payments", "arrears", "incidents", "training_centers", "inquiries", "free_charging"];
+const RESOURCE_ORDER = ["dashboard", "transactions", "accounts", "cash", "reports", "users", "roles", "countries", "audit", "vehicles", "drivers", "contracts", "payments", "arrears", "finance_stats", "incidents", "training_centers", "inquiries", "free_charging"];
 
 const ACTION_LABELS: Record<string, string> = {
   read: "Consulter",

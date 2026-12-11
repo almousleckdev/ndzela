@@ -47,7 +47,7 @@ public class ChargingSessionController {
     }
 
     @GetMapping("/api/v1/charging/sessions/summary")
-    @PreAuthorize("hasAuthority('charging:read')")
+    @PreAuthorize("hasAuthority('charging:read') and hasAuthority('finance_stats:read')")
     public SessionSummary summary(@RequestParam(defaultValue = "ALL") SessionKind kind, @RequestParam(required = false) String chargePoint, @RequestParam(required = false) UUID driverId) {
         return usage.summarise(kind, chargePoint, driverId);
     }

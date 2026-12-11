@@ -36,7 +36,8 @@ function PaymentsContent() {
   const { filters, range } = query;
   const filter = (filters.level || "ALL") as AccountFilter;
   const list = useAsync(() => paymentsService.accounts(filter, query.q, query.page, query.size, query.sort, { paidFrom: range.from, paidTo: range.to }), [filter, query.q, range.from, range.to, query.page, query.size, query.sort]);
-  const summary = useAsync(() => paymentsService.summary({ from: range.from, to: range.to }), [range.from, range.to]);
+  const seesStats = can(PERMISSIONS.FINANCE_STATS_READ);
+  const summary = useAsync(() => (seesStats ? paymentsService.summary({ from: range.from, to: range.to }) : Promise.resolve(null)), [seesStats, range.from, range.to]);
   const [paying, setPaying] = useState<AccountRow | null>(null);
   const columns = useAccountColumns({ onPay: can(PERMISSIONS.PAYMENTS_CREATE) ? setPaying : undefined, showCollected: range.preset !== "all" });
   usePolling(() => { list.reload(); summary.reload(); }, 15000);
@@ -61,7 +62,7 @@ function PaymentsContent() {
         actions={can(PERMISSIONS.PAYMENTS_EXPORT) && (
           <ExportMenu range={range} path={(format, c) => paymentsService.accountsExportPath(filter, query.q, { paidFrom: c.range.from, paidTo: c.range.to }, format)} filename="comptes-chauffeurs" failure="Impossible d'exporter les comptes." />
         )} />
-      <KpiBand items={kpis} />
+      {seesStats && <KpiBand items={kpis} />}
       <Panel>
         <Toolbar start={(
           <>

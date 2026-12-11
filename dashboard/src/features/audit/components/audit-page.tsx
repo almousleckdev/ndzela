@@ -2,30 +2,29 @@
 
 import { toOptions } from "@/lib/options";
 import { useMemo } from "react";
+import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ActiveFilters, type ActiveFilter } from "@/components/data-table/active-filters";
-import { Stack, Status } from "@/components/data-table/cells";
-import { DataTable } from "@/components/data-table/data-table";
+import { PAGE_SIZES } from "@/components/data-table/data-table";
 import { DateRangePicker } from "@/components/data-table/date-range-picker";
-import { columnsFor } from "@/components/data-table/features";
 import { FilterPill } from "@/components/data-table/filter-pill";
 import { SearchField } from "@/components/data-table/search-field";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { Page, PageHead, Panel, Toolbar } from "@/components/layout/page";
 import { useAsync } from "@/hooks/use-async";
 import { describeRange, NO_RANGE } from "@/lib/date-range";
-import { formatDateTime } from "@/lib/time";
+import { getErrorMessage } from "@/lib/errors";
 import { ExportMenu } from "@/components/export-menu";
 import { RequirePermission } from "@/features/access/components/require-permission";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { useAuthStore } from "@/features/auth/store/auth.store";
+import { AuditActivityList } from "@/features/audit/components/audit-activity-list";
+import { groupAuditLog } from "@/features/audit/lib/audit-grouping";
 import { ACTION_LABELS, TARGET_TYPE_LABELS, actionLabel, targetTypeLabel } from "@/features/audit/lib/audit-labels";
 import { auditService } from "@/features/audit/services/audit.service";
-import type { AuditLog } from "@/features/audit/types";
-import { CountryFlag } from "@/features/tenancy/components/country-flag";
 
-const col = columnsFor<AuditLog>();
 const ACTION_OPTIONS = toOptions(ACTION_LABELS);
 const TARGET_OPTIONS = toOptions(TARGET_TYPE_LABELS);
 
@@ -39,14 +38,9 @@ function AuditContent() {
     [filters.action, filters.targetType, query.q, range.from, range.to, query.page, query.size, query.sort],
   );
 
-  const columns = useMemo(() => col.columns([
-    col.accessor("createdAt", { id: "createdAt", header: "Date", cell: (c) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(c.getValue())}</span> }),
-    col.accessor("actor", { id: "actor", header: "Acteur", cell: (c) => <span className="break-all">{c.getValue()}</span> }),
-    col.accessor("action", { id: "action", header: "Action", cell: (c) => <Stack primary={actionLabel(c.getValue())} secondary={c.row.original.details ?? c.row.original.reason} /> }),
-    col.accessor("target", { id: "target", header: "Cible", enableSorting: false, cell: (c) => <Stack primary={c.getValue()} secondary={targetTypeLabel(c.row.original.targetType)} /> }),
-    ...(isGlobal ? [col.display({ id: "country", header: "Pays", cell: (c) => c.row.original.country ? <span className="inline-flex items-center gap-2"><CountryFlag code={c.row.original.country.code} />{c.row.original.country.name}</span> : <span className="text-muted">Global</span> })] : []),
-    col.accessor("result", { id: "result", header: "Résultat", cell: (c) => <Status tone={c.getValue() === "SUCCESS" ? "good" : "bad"}>{c.getValue() === "SUCCESS" ? "Réussi" : "Échec"}</Status> }),
-  ]), [isGlobal]);
+  const groups = useMemo(() => groupAuditLog(list.data?.items ?? []), [list.data]);
+  const total = list.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / query.size));
 
   const active: ActiveFilter[] = [
     ...(filters.action ? [{ key: "action", label: actionLabel(filters.action), onRemove: () => query.setFilter("action", "") }] : []),
@@ -72,9 +66,35 @@ function AuditContent() {
           </>
         )} />
         <ActiveFilters filters={active} onClear={query.reset} />
-        <DataTable columns={columns} data={list.data?.items ?? null} error={list.error} onRetry={list.reload} getRowId={(log) => log.id}
-          server={{ total: list.data?.total ?? 0, page: query.page, size: query.size, onPageChange: query.setPage, onSizeChange: query.setSize, sorting: query.sorting, onSortingChange: query.setSorting }}
-          empty={<EmptyState title="Aucun enregistrement" description="Aucune action ne correspond à ces filtres. Élargissez la période ou effacez un filtre." />} />
+        {list.error ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <p className="text-sm font-medium text-ink">Le journal n&apos;a pas pu être chargé.</p>
+            <p className="max-w-sm text-sm text-muted">{getErrorMessage(list.error, "Vérifiez votre connexion puis réessayez.")}</p>
+            <button type="button" onClick={list.reload} className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm font-medium hover:bg-slate-50"><RotateCw className="h-4 w-4" /> Réessayer</button>
+          </div>
+        ) : list.data === null ? (
+          <div className="space-y-2 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+        ) : groups.length === 0 ? (
+          <EmptyState title="Aucun enregistrement" description="Aucune action ne correspond à ces filtres. Élargissez la période ou effacez un filtre." />
+        ) : (
+          <AuditActivityList groups={groups} isGlobal={isGlobal} />
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-sm text-muted">
+          <span className="tabular-nums">{total === 0 ? "Aucun résultat" : `${query.page * query.size + 1}–${Math.min(total, (query.page + 1) * query.size)} sur ${total}`}</span>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2 text-xs">
+              Lignes par page
+              <select value={query.size} onChange={(e) => query.setSize(Number(e.target.value))} className="h-8 rounded-md border border-line bg-white px-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label="Page précédente" disabled={query.page === 0} onClick={() => query.setPage(query.page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              <span className="min-w-[4.5rem] text-center text-xs tabular-nums">Page {query.page + 1} / {pageCount}</span>
+              <button type="button" aria-label="Page suivante" disabled={query.page + 1 >= pageCount} onClick={() => query.setPage(query.page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+            </div>
+          </div>
+        </div>
       </Panel>
     </Page>
   );

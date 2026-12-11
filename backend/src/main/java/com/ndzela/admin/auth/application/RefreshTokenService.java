@@ -69,14 +69,18 @@ public class RefreshTokenService {
         return new TokenRotation(subject, sessionId, issue(subject, sessionId));
     }
 
-    public void revoke(String token) {
+    // Returns the subject the revoked token belonged to, or null for an unknown/already-expired token.
+    public String revoke(String token) {
         String hash = OpaqueTokens.hash(token);
         String stored = redis.opsForValue().getAndDelete(TOKEN_PREFIX + hash);
+        String subject = null;
         if (stored != null) {
-            redis.opsForSet().remove(USER_INDEX_PREFIX + subjectOf(stored), hash);
-            forgetGrace(subjectOf(stored));
+            subject = subjectOf(stored);
+            redis.opsForSet().remove(USER_INDEX_PREFIX + subject, hash);
+            forgetGrace(subject);
         }
         redis.delete(GRACE_PREFIX + hash);
+        return subject;
     }
 
     public boolean hasActiveSession(String subject) {

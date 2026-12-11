@@ -19,3 +19,8 @@ export function timeAgo(iso: string): string {
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 }
+
+// "14:05"
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleString("fr-FR", { timeStyle: "short" });
+}

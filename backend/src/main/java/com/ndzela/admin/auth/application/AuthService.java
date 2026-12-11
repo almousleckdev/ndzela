@@ -182,7 +182,10 @@ public class AuthService {
     }
 
     public void logout(String refreshToken) {
-        refreshTokens.revoke(refreshToken);
+        String email = refreshTokens.revoke(refreshToken);
+        if (email != null) {
+            audit.recordLogout(email, userRepository.findByEmail(email).map(User::countryIdOrNull).orElse(null));
+        }
     }
 
     private void sendOtp(User user) {

@@ -100,7 +100,7 @@ public class PaymentController {
     }
 
     @GetMapping("/api/v1/payments/summary")
-    @PreAuthorize("hasAuthority('payments:read')")
+    @PreAuthorize("hasAuthority('payments:read') and hasAuthority('finance_stats:read')")
     public PaymentSummary summary(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return accountQueries.summary(from, to);

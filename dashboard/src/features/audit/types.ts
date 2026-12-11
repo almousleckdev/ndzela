@@ -12,6 +12,8 @@ export interface AuditLog {
   reason: string | null;
   details: string | null;
   country: Country | null;
+  ipAddress: string | null;
+  requestId: string | null;
 }
 
 export interface AuditFilters {

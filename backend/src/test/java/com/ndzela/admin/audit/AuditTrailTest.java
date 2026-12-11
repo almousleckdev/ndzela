@@ -140,4 +140,19 @@ class AuditTrailTest extends AbstractIntegrationTest {
         assertEquals("GA", jdbc.queryForObject(
                 "select c.code from audit_logs a join countries c on c.id = a.country_id where a.action = 'LOGIN_FAILED'", String.class));
     }
+
+    @Test
+    void aLogoutIsRecorded() throws Exception {
+        String refreshToken = refreshTokens.issue(gabonAdmin.getEmail(), "session-logout-test");
+
+        mvc.perform(post("/api/v1/auth/logout").cookie(new jakarta.servlet.http.Cookie("ndzela_refresh", refreshToken)))
+                .andExpect(status().isNoContent());
+
+        assertEquals("ga.admin@ndzela.test", jdbc.queryForObject("select actor from audit_logs where action = 'LOGOUT'", String.class));
+        assertEquals("GA", jdbc.queryForObject(
+                "select c.code from audit_logs a join countries c on c.id = a.country_id where a.action = 'LOGOUT'", String.class));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ndzela.admin.auth.application.RefreshTokenService refreshTokens;
 }

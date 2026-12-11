@@ -40,7 +40,8 @@ function ArrearsContent() {
   const { filters, range } = query;
   const filter = (filters.level || "LATE") as AccountFilter;
   const list = useAsync(() => paymentsService.accounts(filter, query.q, query.page, query.size, query.sort, { lateFrom: range.from, lateTo: range.to }), [filter, query.q, range.from, range.to, query.page, query.size, query.sort]);
-  const summary = useAsync(() => paymentsService.summary(), []);
+  const seesStats = can(PERMISSIONS.FINANCE_STATS_READ);
+  const summary = useAsync(() => (seesStats ? paymentsService.summary() : Promise.resolve(null)), [seesStats]);
   const [paying, setPaying] = useState<AccountRow | null>(null);
   const [waiving, setWaiving] = useState<AccountRow | null>(null);
   const [declaring, setDeclaring] = useState<{ row: AccountRow; kind: IncidentKind } | null>(null);
@@ -64,29 +65,33 @@ function ArrearsContent() {
         actions={can(PERMISSIONS.PAYMENTS_EXPORT) && (
           <ExportMenu range={range} path={(format, c) => paymentsService.accountsExportPath(filter, query.q, { lateFrom: c.range.from, lateTo: c.range.to }, format)} filename="comptes-impayes" failure="Impossible d'exporter les comptes." />
         )} />
-      <KpiBand items={[
-        { label: "Total impayé", value: s ? formatFcfa(s.totalOverdue) : "-", tone: s && s.totalOverdue > 0 ? "bad" : undefined },
-        { label: "À régler avant midi", value: s ? formatFcfa(s.totalAwaiting) : "-" },
-        { label: "À recouvrer (hier inclus)", value: s ? formatFcfa(s.totalOverdue + s.totalAwaiting) : "-" },
-        { label: "Chauffeurs en retard", value: s?.late ?? "-" },
-        { label: "En attente · 1 jour à venir", value: s?.awaiting ?? "-", ...select("AWAITING") },
-        { label: "Rappel · 1 jour", value: s?.yellow ?? "-", ...select("YELLOW") },
-        { label: "Urgent · 2 jours", value: s?.darkYellow ?? "-", tone: s && s.darkYellow > 0 ? "bad" : undefined, ...select("DARK_YELLOW") },
-        { label: "Suspendu · 3 jours et +", value: s?.red ?? "-", tone: s && s.red > 0 ? "bad" : undefined, ...select("RED") },
-      ]} />
+      {seesStats && (
+        <>
+          <KpiBand items={[
+            { label: "Total impayé", value: s ? formatFcfa(s.totalOverdue) : "-", tone: s && s.totalOverdue > 0 ? "bad" : undefined },
+            { label: "À régler avant midi", value: s ? formatFcfa(s.totalAwaiting) : "-" },
+            { label: "À recouvrer (hier inclus)", value: s ? formatFcfa(s.totalOverdue + s.totalAwaiting) : "-" },
+            { label: "Chauffeurs en retard", value: s?.late ?? "-" },
+            { label: "En attente · 1 jour à venir", value: s?.awaiting ?? "-", ...select("AWAITING") },
+            { label: "Rappel · 1 jour", value: s?.yellow ?? "-", ...select("YELLOW") },
+            { label: "Urgent · 2 jours", value: s?.darkYellow ?? "-", tone: s && s.darkYellow > 0 ? "bad" : undefined, ...select("DARK_YELLOW") },
+            { label: "Suspendu · 3 jours et +", value: s?.red ?? "-", tone: s && s.red > 0 ? "bad" : undefined, ...select("RED") },
+          ]} />
 
-      {s && s.red > 0 && (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-100 px-4 py-3 text-sm text-red-950">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-900" />
-          <p><strong>{s.red} chauffeur(s) ont dépassé le délai de 3 jours d&apos;impayés.</strong> Ils sont suspendus automatiquement. Bloquez leur véhicule dans l&apos;outil GPS : le blocage à distance n&apos;est pas géré par cette plateforme.</p>
-        </div>
-      )}
+          {s && s.red > 0 && (
+            <div role="alert" className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-100 px-4 py-3 text-sm text-red-950">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-900" />
+              <p><strong>{s.red} chauffeur(s) ont dépassé le délai de 3 jours d&apos;impayés.</strong> Ils sont suspendus automatiquement. Bloquez leur véhicule dans l&apos;outil GPS : le blocage à distance n&apos;est pas géré par cette plateforme.</p>
+            </div>
+          )}
 
-      {s && s.atRisk > 0 && (
-        <div role="status" className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-950">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-yellow-700" />
-          <p><strong>{s.atRisk} chauffeur(s) passeront à 3 jours d&apos;impayés à midi</strong> si le loyer d&apos;hier n&apos;est pas réglé. Ils seront alors suspendus automatiquement.</p>
-        </div>
+          {s && s.atRisk > 0 && (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-950">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-yellow-700" />
+              <p><strong>{s.atRisk} chauffeur(s) passeront à 3 jours d&apos;impayés à midi</strong> si le loyer d&apos;hier n&apos;est pas réglé. Ils seront alors suspendus automatiquement.</p>
+            </div>
+          )}
+        </>
       )}
 
       <Panel>
