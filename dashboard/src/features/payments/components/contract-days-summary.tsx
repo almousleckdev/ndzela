@@ -32,7 +32,7 @@ export function ContractDaysSummary({ driverId, days, dailyRent, paidAmount, ver
     { label: `Jours pleins payés (${formatFcfaOrDash(dailyRent)})`, value: String(fullDays.length) },
     { label: `Demi-journées payées (${formatFcfaOrDash(halfRent)})`, value: String(halfDays.length) },
     { label: "Jours rééchelonnés", value: String(rescheduled.data?.length ?? 0) },
-    { label: "Arrêts déclarés", value: String(stops) },
+    { label: "Arrêts de loyer déclarés", value: String(stops) },
   ];
 
   return (

@@ -15,6 +15,7 @@ import com.ndzela.admin.driver.api.dto.UpdateDriverRequest;
 import com.ndzela.admin.driver.api.dto.DriverStats;
 import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.driver.api.dto.ContractInput;
+import com.ndzela.admin.driver.api.dto.CorrectRentInput;
 import com.ndzela.admin.driver.application.DriverContractService;
 import com.ndzela.admin.driver.application.DriverExportService;
 import com.ndzela.admin.driver.application.DriverFileService;
@@ -82,7 +83,7 @@ public class DriverController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('drivers:create') and (!#request.contract().carryOverUsedDays() or hasAuthority('vehicles:carry_over_days'))")
+    @PreAuthorize("hasAuthority('drivers:create')")
     public DriverResponse create(@Valid @RequestPart("data") CreateDriverRequest request,
                                  @RequestPart(value = "photo", required = false) MultipartFile photo,
                                  @RequestPart(value = "licence", required = false) MultipartFile licence,
@@ -140,6 +141,12 @@ public class DriverController {
         return contractUpdates.update(id, request.deposit());
     }
 
+    @PutMapping("/{id}/contract/rent")
+    @PreAuthorize("hasAuthority('contracts:correct_rent')")
+    public ContractResponse correctContractRent(@PathVariable UUID id, @Valid @RequestBody CorrectRentInput request) {
+        return contractUpdates.correctRent(id, request.dailyRent());
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('drivers:delete')")
@@ -155,9 +162,9 @@ public class DriverController {
     }
 
     @PostMapping("/{id}/vehicle")
-    @PreAuthorize("hasAuthority('drivers:update') and (!#request.carryOverUsedDays() or hasAuthority('vehicles:carry_over_days'))")
+    @PreAuthorize("hasAuthority('drivers:update')")
     public DriverResponse assignVehicle(@PathVariable UUID id, @Valid @RequestBody AssignVehicleRequest request) {
-        return drivers.assignVehicle(id, request.vehicleId(), request.deposit(), request.carryOverUsedDays(), request.dailyRent());
+        return drivers.assignVehicle(id, request.vehicleId(), request.deposit(), request.dailyRent());
     }
 
     @PutMapping("/{id}/vehicle")

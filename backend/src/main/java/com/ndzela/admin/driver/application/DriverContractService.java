@@ -33,4 +33,14 @@ public class DriverContractService {
         }
         return contractService.amend(active.id(), deposit, active.vehicleId() == null ? null : DriverContractSnapshots.of(driver, vehicleService.get(active.vehicleId())));
     }
+
+    // ADR-0059: fixes a signed contract's daily rent when it was entered wrong at creation. Forward-only.
+    @Transactional
+    public ContractResponse correctRent(UUID driverId, BigDecimal newDailyRent) {
+        ContractResponse active = contractService.activeOf(List.of(driverId)).get(driverId);
+        if (active == null) {
+            throw new BusinessRuleViolationException("NO_ACTIVE_CONTRACT", "This driver has no active contract.");
+        }
+        return contractService.correctRent(active.id(), newDailyRent);
+    }
 }

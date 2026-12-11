@@ -24,6 +24,8 @@ export const driversService = {
 
   updateContract: (id: string, deposit: number) => apiClient<Contract>(`/drivers/${id}/contract`, { method: "PUT", body: { deposit } }),
 
+  correctRent: (id: string, dailyRent: number) => apiClient<Contract>(`/drivers/${id}/contract/rent`, { method: "PUT", body: { dailyRent } }),
+
   deactivate: (id: string, reason: string) => apiClient<Driver>(`/drivers/${id}/deactivate`, { method: "POST", body: { reason } }),
 
   get: (id: string) => apiClient<Driver>(`/drivers/${id}`),
@@ -56,7 +58,7 @@ export const driversService = {
 
   remove: (id: string) => apiClient(`/drivers/${id}`, { method: "DELETE" }),
 
-  assignVehicle: (id: string, vehicleId: string, deposit: number, carryOverUsedDays = false) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "POST", body: { vehicleId, deposit, carryOverUsedDays } }),
+  assignVehicle: (id: string, vehicleId: string, deposit: number, dailyRent: number | null = null) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "POST", body: { vehicleId, deposit, dailyRent } }),
 
   changeVehicle: (id: string, vehicleId: string) => apiClient<Driver>(`/drivers/${id}/vehicle`, { method: "PUT", body: { vehicleId } }),
 

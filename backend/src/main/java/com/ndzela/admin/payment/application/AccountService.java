@@ -54,7 +54,7 @@ public class AccountService {
                 contract.endedAt() == null ? null : contract.endedAt().atZoneSameInstant(zone).toLocalDate(), contract.dailyRent(), leaves, declared, entries, zone, now,
                 cancelledDays.findAllByContractIdOrderByBusinessDayAsc(contract.id()).stream().map(CancelledDay::getBusinessDay).collect(java.util.stream.Collectors.toSet()),
                 rescheduledDays.findAllByContractIdOrderByOriginalDayAsc(contract.id()).stream().collect(java.util.stream.Collectors.toMap(RescheduledDay::getOriginalDay, RescheduledDay::getNewDay)),
-                contract.createdAt(), contract.startDayBillable(), deadlineRuleOf(contract.templateVersion())));
+                contract.createdAt(), contract.startDayBillable(), deadlineRuleOf(contract.templateVersion()), contract.rentBeforeCorrection(), contract.rentCorrectedFrom()));
     }
 
     // Each contract kind fixes its own rent deadline (Gabon noon, Mali car end of day, Mali moto 9am).

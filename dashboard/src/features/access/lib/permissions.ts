@@ -68,6 +68,7 @@ export const PERMISSIONS = {
   CONTRACTS_PRINT: "contracts:print",
   CONTRACTS_UPDATE: "contracts:update",
   CONTRACTS_TERMINATE: "contracts:terminate",
+  CONTRACTS_CORRECT_RENT: "contracts:correct_rent",
   TRAINING_CENTERS_MANAGE: "training_centers:manage",
   INQUIRIES_READ: "inquiries:read",
   INQUIRIES_MANAGE: "inquiries:manage",

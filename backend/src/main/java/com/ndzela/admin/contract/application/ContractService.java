@@ -130,6 +130,31 @@ public class ContractService {
         return ContractResponse.from(contract);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ContractResponse correctRent(UUID contractId, BigDecimal newDailyRent) {
+        return correctRent(contractId, newDailyRent, Instant.now());
+    }
+
+    // Testable overload. Forward-only (ADR-0059): the old rent and today stay recorded so every day
+    // already recorded before today keeps pricing at the old rent; only today and later use the new one.
+    ContractResponse correctRent(UUID contractId, BigDecimal newDailyRent, Instant now) {
+        if (newDailyRent == null || newDailyRent.signum() <= 0) {
+            throw new BusinessRuleViolationException("DAILY_RENT_INVALID", "The daily rent must be positive.");
+        }
+        Contract contract = loadActive(contractId);
+        Country country = country(TenantHolder.requireCountry());
+        LocalDate today = today(now, ZoneId.of(country.getTimezone()));
+        BigDecimal rent = newDailyRent.setScale(0, java.math.RoundingMode.HALF_UP);
+        BigDecimal previous = contract.getDailyRent();
+        contract.setRentBeforeCorrection(previous);
+        contract.setRentCorrectedFrom(today);
+        contract.setDailyRent(rent);
+        touch(contract);
+        audit.record("CONTRACT_RENT_CORRECTED", "CONTRACT", contract.getId().toString(), contract.getContractNumber(), contract.getCountryId(),
+                "revision " + contract.getRevision() + ", rent " + previous.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString() + " -> " + rent.toPlainString() + " from " + today);
+        return ContractResponse.from(contract);
+    }
+
     // The car is taken from the driver; the contract, its dates and its history stay and wait for the next car.
     @Transactional(propagation = Propagation.MANDATORY)
     public void detachVehicle(UUID driverId, String reason) {

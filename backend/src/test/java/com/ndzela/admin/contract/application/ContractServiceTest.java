@@ -4,7 +4,9 @@ import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.api.dto.ContractTerms;
 import com.ndzela.admin.contract.application.model.ContractSeed;
+import com.ndzela.admin.contract.domain.Contract;
 import com.ndzela.admin.contract.domain.ContractRepository;
+import com.ndzela.admin.contract.domain.ContractStatus;
 import com.ndzela.admin.contract.domain.snapshot.ContractSnapshot;
 import com.ndzela.admin.contract.domain.snapshot.SnapshotDocuments;
 import com.ndzela.admin.contract.domain.snapshot.SnapshotEmergency;
@@ -127,5 +129,21 @@ class ContractServiceTest {
                 () -> service.preview(vehicleId, new BigDecimal("250000"), 200, null, morning));
 
         assertEquals(1048, terms.billableDays());
+    }
+
+    // ADR-0059: a rent correction is forward-only, so it must remember the old rent and the day it changed.
+    @Test
+    void correctRentRemembersTheOldRentAndTodayAsTheChangeoverDay() {
+        UUID contractId = UUID.randomUUID();
+        Contract contract = Contract.builder().id(contractId).contractNumber("NDZ-00000055").status(ContractStatus.ACTIVE)
+                .dailyRent(new BigDecimal("10")).deposit(new BigDecimal("300000")).revision(0).build();
+        when(contracts.findById(contractId)).thenReturn(Optional.of(contract));
+        when(countries.findById(countryId)).thenReturn(Optional.of(gabon()));
+
+        ContractResponse response = TenantHolder.callAs(TenantContext.country(countryId), () -> service.correctRent(contractId, new BigDecimal("23000"), morning));
+
+        assertEquals(new BigDecimal("23000"), response.dailyRent());
+        assertEquals(new BigDecimal("10"), response.rentBeforeCorrection());
+        assertEquals(morning.atZone(java.time.ZoneId.of("Africa/Libreville")).toLocalDate(), response.rentCorrectedFrom());
     }
 }

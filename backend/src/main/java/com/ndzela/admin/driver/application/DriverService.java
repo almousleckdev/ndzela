@@ -60,7 +60,7 @@ public class DriverService {
         try {
             Driver saved = records.saveChecked(driver);
             audit.record("DRIVER_CREATED", "DRIVER", saved.getId().toString(), label(saved), saved.getCountryId(), null);
-            assignmentService.assign(saved, request.vehicleId(), request.contract().deposit(), request.contract().carryOverUsedDays(), request.contract().dailyRent());
+            assignmentService.assign(saved, request.vehicleId(), request.contract().deposit(), request.contract().dailyRent());
             events.publishEvent(new com.ndzela.admin.driver.domain.DriverCreatedEvent(saved.getId(), saved.getCountryId()));
             return queries.response(saved);
         } catch (RuntimeException e) {
@@ -151,9 +151,9 @@ public class DriverService {
     }
 
     @Transactional
-    public DriverResponse assignVehicle(UUID id, UUID vehicleId, java.math.BigDecimal deposit, boolean carryOverUsedDays, java.math.BigDecimal dailyRent) {
+    public DriverResponse assignVehicle(UUID id, UUID vehicleId, java.math.BigDecimal deposit, java.math.BigDecimal dailyRent) {
         Driver driver = load(id);
-        assignmentService.assign(driver, vehicleId, deposit, carryOverUsedDays, dailyRent);
+        assignmentService.assign(driver, vehicleId, deposit, dailyRent);
         return queries.response(driver);
     }
 

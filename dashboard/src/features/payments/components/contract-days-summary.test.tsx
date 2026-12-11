@@ -51,8 +51,8 @@ describe("ContractDaysSummary", () => {
     expect(screen.getByText("Total payé à ce jour").nextSibling).toHaveTextContent("57 500 FCFA");
     expect(await screen.findByText("Jours rééchelonnés")).toBeInTheDocument();
     expect(screen.getByText("Jours rééchelonnés").nextSibling).toHaveTextContent("1");
-    expect(await screen.findByText("Arrêts déclarés")).toBeInTheDocument();
-    expect(screen.getByText("Arrêts déclarés").nextSibling).toHaveTextContent("1");
+    expect(await screen.findByText("Arrêts de loyer déclarés")).toBeInTheDocument();
+    expect(screen.getByText("Arrêts de loyer déclarés").nextSibling).toHaveTextContent("1");
   });
 
   it("does not crash and shows zero counts for an open-ended contract with no daily rent", () => {

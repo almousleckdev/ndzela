@@ -16,16 +16,30 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ addToast: vi.fn() }) })
 const driver = { id: "d1", personal: { lastName: "ABA", firstName: "Paul" }, contract: null };
 
 describe("AssignVehicleDialog", () => {
-  it("sends carryOverUsedDays to assignVehicle when the toggle is checked", async () => {
+  it("carries a used vehicle's elapsed days automatically, no toggle needed", async () => {
     usage.mockResolvedValue({ usedDays: 200 });
     assignVehicle.mockResolvedValue({});
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     render(<AssignVehicleDialog driver={driver as any} onClose={vi.fn()} onSaved={vi.fn()} />);
 
     fireEvent.change(await screen.findByLabelText("Véhicule disponible"), { target: { value: "v1" } });
-    fireEvent.click(await screen.findByRole("checkbox"));
+    await screen.findByText(/déjà été utilisé 200 jours ouvrés/);
     fireEvent.click(screen.getByRole("button", { name: "Affecter" }));
 
-    await waitFor(() => expect(assignVehicle).toHaveBeenCalledWith("d1", "v1", expect.any(Number), true));
+    await waitFor(() => expect(assignVehicle).toHaveBeenCalledWith("d1", "v1", expect.any(Number), null));
+    await waitFor(() => expect(preview).toHaveBeenCalledWith("v1", expect.any(Number), 200, null));
+  });
+
+  it("sends the typed daily rent override to assignVehicle", async () => {
+    usage.mockResolvedValue({ usedDays: 0 });
+    assignVehicle.mockResolvedValue({});
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    render(<AssignVehicleDialog driver={driver as any} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    fireEvent.change(await screen.findByLabelText("Véhicule disponible"), { target: { value: "v1" } });
+    fireEvent.change(screen.getByLabelText("Loyer journalier (FCFA)"), { target: { value: "15000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Affecter" }));
+
+    await waitFor(() => expect(assignVehicle).toHaveBeenCalledWith("d1", "v1", expect.any(Number), 15000));
   });
 });

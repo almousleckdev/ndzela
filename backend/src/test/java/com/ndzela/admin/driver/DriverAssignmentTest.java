@@ -117,12 +117,14 @@ class DriverAssignmentTest extends AbstractDriverTest {
         assertEquals(1, rows("select count(*) from drivers"));
     }
 
+    // ADR-0058: carrying over a used vehicle's days is automatic, not a staff decision, so this
+    // (now vestigial) flag needs no permission of its own.
     @Test
-    void assignVehicleRejectsCarryOverWithoutThePermission() throws Exception {
+    void assigningAVehicleNeedsNoExtraPermissionRegardlessOfCarryOverUsedDays() throws Exception {
         String driver = driverWithoutVehicle(manager, center);
         String vehicle = newVehicle(manager);
 
         postJson("/api/v1/drivers/" + driver + "/vehicle", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"carryOverUsedDays\":true}", manager)
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 }

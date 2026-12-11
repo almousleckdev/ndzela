@@ -1,6 +1,6 @@
 # ADR-0055: Carrying a used vehicle's days to its next driver
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0058](0058-mandatory-automatic-day-carry-over.md)
 - **Date:** 2026-12-10
 
 ## Context

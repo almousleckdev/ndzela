@@ -82,12 +82,13 @@ class DriverAssignmentServiceTest {
         return captor.getValue().usedDays();
     }
 
+    // ADR-0058: carrying over a used vehicle's days is automatic, never an opt-in staff decision.
     @Test
-    void assignWithCarryOverResolvesTheVehiclesUsedDaysIntoTheNewContract() {
+    void aUsedVehicleAlwaysCarriesItsDaysIntoTheNewContract() {
         when(usage.usedDaysOf(vehicleId)).thenReturn(200);
 
         TenantHolder.callAs(TenantContext.country(countryId), () -> {
-            service.assign(driver(), vehicleId, new BigDecimal("250000"), true, null);
+            service.assign(driver(), vehicleId, new BigDecimal("250000"), null);
             return null;
         });
 
@@ -95,9 +96,11 @@ class DriverAssignmentServiceTest {
     }
 
     @Test
-    void assignWithoutCarryOverAlwaysOpensAFreshTwelveHundredAndFortyEightDayContract() {
+    void aNeverUsedVehicleOpensAFreshTwelveHundredAndFortyEightDayContract() {
+        when(usage.usedDaysOf(vehicleId)).thenReturn(0);
+
         TenantHolder.callAs(TenantContext.country(countryId), () -> {
-            service.assign(driver(), vehicleId, new BigDecimal("250000"), false, null);
+            service.assign(driver(), vehicleId, new BigDecimal("250000"), null);
             return null;
         });
 

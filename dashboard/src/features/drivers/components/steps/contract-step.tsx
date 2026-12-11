@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
+import { useAsync } from "@/hooks/use-async";
 import { formatFcfa, formatFcfaOrDash } from "@/lib/money";
 import { ContractRecap } from "@/features/contracts/components/contract-recap";
 import type { Contract } from "@/features/contracts/types";
 import type { DriverFormValues } from "@/features/drivers/schemas/driver";
-import { VehicleUsageField } from "@/features/vehicles/components/vehicle-usage-field";
+import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
 import type { Vehicle } from "@/features/vehicles/types";
 
 interface ContractStepProps {
@@ -41,8 +42,10 @@ function depositMode(vehicle?: Vehicle | null): "editable" | "fixed" | "hidden" 
 export function ContractStep({ form, vehicle, existing, updateExisting, onToggleUpdate, startDate, onStartDateChange }: ContractStepProps) {
   const { register, formState, watch, setValue } = form;
   const mode = depositMode(vehicle);
-  const [usedDays, setUsedDays] = useState(0);
-  const carryOver = watch("contract.carryOverUsedDays");
+  const vehicleId = watch("vehicleId");
+  // Carrying a used vehicle's elapsed days over is automatic (ADR-0058): no staff choice, just display.
+  const usage = useAsync(() => (vehicleId ? vehiclesService.usage(vehicleId) : Promise.resolve(null)), [vehicleId]);
+  const usedDays = usage.data?.usedDays ?? 0;
 
   useEffect(() => {
     if (mode === "fixed") setValue("contract.deposit", MALI_MOTO_DEPOSIT, { shouldValidate: true });
@@ -93,10 +96,12 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
       <FormField label="Loyer journalier (FCFA)" inputMode="numeric" placeholder={vehicle ? formatFcfa(vehicle.dailyRent) : "Loyer du véhicule"}
         hint="Laissez vide pour reprendre le loyer actuel du véhicule. Il varie selon le pays et peut changer d'un contrat à l'autre sans modifier le véhicule."
         error={formState.errors.contract?.dailyRent?.message} {...register("contract.dailyRent")} />
-      <VehicleUsageField vehicleId={watch("vehicleId")} onCarryOverChange={(checked, days) => { setValue("contract.carryOverUsedDays", checked); setUsedDays(days); }} />
+      {usedDays > 0 && (
+        <p className="text-sm text-slate-600">Ce véhicule a déjà été utilisé {usedDays} jours ouvrés. Le nouveau contrat reprend automatiquement à partir du jour suivant.</p>
+      )}
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Récapitulatif financier</h3>
-        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={carryOver ? usedDays : 0} dailyRent={dailyRentValue.trim() === "" ? null : Number(dailyRentValue)} />
+        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={usedDays} dailyRent={dailyRentValue.trim() === "" ? null : Number(dailyRentValue)} />
       </div>
       <p className="text-xs text-slate-500">Après la création du compte, le contrat en français s&apos;affiche pour impression.</p>
     </div>

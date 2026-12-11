@@ -20,4 +20,8 @@ export interface Contract extends ContractTerms {
   createdAt: string;
   endedAt: string | null;
   endReason: string | null;
+  // Set together, only after a rent correction (forward-only): the rent before the fix, and the first
+  // day the new one applies. Null until the contract's rent is ever corrected.
+  rentBeforeCorrection: number | null;
+  rentCorrectedFrom: string | null;
 }

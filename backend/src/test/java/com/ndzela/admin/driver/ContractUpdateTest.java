@@ -4,6 +4,8 @@ import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -75,5 +77,22 @@ class ContractUpdateTest extends AbstractContractTest {
         postJson("/api/v1/drivers/" + driver + "/vehicle/remove", REASON, manager).andExpect(status().isOk());
         send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).contentType("application/json").content("{\"deposit\":2000}"), manager).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("NO_ACTIVE_CONTRACT"));
+    }
+
+    // ADR-0059: correcting a signed contract's daily rent, forward-only, needs contracts:correct_rent
+    // (SUPER_ADMIN, ADMIN only - a GESTIONNAIRE who may amend the deposit may not correct the rent).
+    @Test
+    void correctingTheRentNeedsItsOwnPermissionAndRemembersTheOldRateFromToday() throws Exception {
+        String driver = id(createDriver(manager, DriverJson.create(newVehicle(manager), center)).andExpect(status().isCreated()));
+        String url = "/api/v1/drivers/" + driver + "/contract/rent";
+        var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).contentType("application/json");
+        BigDecimal originalRent = jdbc.queryForObject("select daily_rent from contracts", BigDecimal.class);
+
+        send(put.content("{\"dailyRent\":23000}"), manager).andExpect(status().isForbidden());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).contentType("application/json").content("{\"dailyRent\":0}"), admin).andExpect(status().isBadRequest());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).contentType("application/json").content("{\"dailyRent\":23000}"), admin)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.dailyRent").value(23000)).andExpect(jsonPath("$.rentBeforeCorrection").value(originalRent.intValue()));
+        assertEquals(originalRent.intValue(), jdbc.queryForObject("select rent_before_correction::int from contracts", Integer.class));
+        assertEquals(1, auditRows("CONTRACT_RENT_CORRECTED"));
     }
 }

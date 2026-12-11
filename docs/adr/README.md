@@ -61,5 +61,8 @@ One file per decision: `NNNN-short-title.md`. Never delete; supersede. Status va
 | [0052](0052-contract-start-day-is-billable-prorated-by-signing-time.md) | A new contract's start day is billable, prorated by signing time | Accepted |
 | [0053](0053-mali-skyers-tenant-correction.md) | Mali's legal entity is corrected from Angata to SKYERS | Accepted |
 | [0054](0054-vehicle-type-and-per-type-contracts.md) | Vehicle type (car/moto) selects the contract shape, not the country alone | Accepted |
+| [0055](0055-carrying-a-used-vehicles-days-to-its-next-driver.md) | Carrying a used vehicle's days to its next driver, opt-in behind a permission | Superseded by 0058 |
+| [0058](0058-mandatory-automatic-day-carry-over.md) | Carrying a used vehicle's days over is automatic, not a staff choice | Accepted |
+| [0059](0059-forward-only-contract-rent-correction.md) | A signed contract's daily rent can be corrected, forward-only | Accepted |
 
 Template for a new ADR: title, status, date, context, decision, consequences (positive and negative), alternatives considered.

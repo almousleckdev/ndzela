@@ -152,19 +152,13 @@ class ContractCreationTest extends AbstractContractTest {
                 .andExpect(jsonPath("$.dailyRent").value(15000)).andExpect(jsonPath("$.totalPrice").value(totalPrice));
     }
 
+    // ADR-0058: carrying over used days is automatic, not a staff decision, so previewing it needs
+    // no permission beyond the ordinary one to create a driver.
     @Test
-    void previewRejectsNonZeroUsedDaysWithoutTheCarryOverPermission() throws Exception {
+    void previewAllowsNonZeroUsedDaysForAnyoneWhoMayCreateADriver() throws Exception {
         String vehicle = newVehicle(manager);
 
-        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}", manager).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void previewAllowsNonZeroUsedDaysWithTheCarryOverPermission() throws Exception {
-        String vehicle = newVehicle(manager);
-
-        send(post("/api/v1/contracts/preview").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}").header("X-Country", "GA"), root)
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}", manager)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.billableDays").value(1048));
     }
 }

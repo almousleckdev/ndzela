@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarOff, CloudLightning, Eye, GraduationCap, MoreHorizontal, Plus } from "lucide-react";
+import { CalendarOff, CloudLightning, Eye, GraduationCap, MoreHorizontal, OctagonX, Plus } from "lucide-react";
 import { ExportMenu } from "@/components/export-menu";
 import { Button } from "@/components/ui/button";
 import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
@@ -75,7 +75,7 @@ function DriversContent() {
   const list = useAsync(() => driversService.list({ ...server, scope, q: query.q, from: range.from, to: range.to, sort: query.sort, page: query.page, size: query.size }), [filters.status, scope, query.q, range.from, range.to, query.sort, query.page, query.size]);
   const stats = useAsync(driversService.stats, []);
   const [action, setAction] = useState<DriverAction | null>(null);
-  const [leavesOf, setLeavesOf] = useState<{ driver: Driver; tab: "leaves" | "half-days" } | null>(null);
+  const [leavesOf, setLeavesOf] = useState<{ driver: Driver; tab: "leaves" | "half-days" | "stops" } | null>(null);
   const [centersOpen, setCentersOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDelete, setBulkDelete] = useState(false);
@@ -116,6 +116,7 @@ function DriversContent() {
           <Button variant="ghost" size="icon" aria-label={`Voir ${name}`} title="Voir les détails" onClick={() => router.push(`/drivers/${driver.id}`)}><Eye className="h-4 w-4" /></Button>
           <Button variant="ghost" size="icon" aria-label={`Gérer les arrêts de ${name}`} title="Gérer les arrêts" onClick={() => setLeavesOf({ driver, tab: "leaves" })}><CalendarOff className="h-4 w-4" /></Button>
           {driver.contract && can(PERMISSIONS.INCIDENTS_DECLARE) && <Button variant="ghost" size="icon" aria-label={`Déclarer une demi-journée pour ${name}`} title="Déclarer une demi-journée" onClick={() => setLeavesOf({ driver, tab: "half-days" })}><CloudLightning className="h-4 w-4" /></Button>}
+          {driver.contract && can(PERMISSIONS.INCIDENTS_DECLARE) && <Button variant="ghost" size="icon" aria-label={`Déclarer un arrêt de loyer pour ${name}`} title="Déclarer un arrêt de loyer" onClick={() => setLeavesOf({ driver, tab: "stops" })}><OctagonX className="h-4 w-4" /></Button>}
           <Dropdown trigger={<Button variant="ghost" size="icon" aria-label={`Actions pour ${name}`}><MoreHorizontal className="h-4 w-4" /></Button>}>
             <DropdownItem onClick={() => router.push(`/drivers/${driver.id}`)}>Voir</DropdownItem>
             {can(PERMISSIONS.DRIVERS_UPDATE) && <DropdownItem onClick={() => router.push(`/drivers/${driver.id}/edit`)}>Modifier</DropdownItem>}

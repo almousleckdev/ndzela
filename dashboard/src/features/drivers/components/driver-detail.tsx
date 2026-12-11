@@ -26,6 +26,7 @@ import { DriverHistoryCard } from "@/features/drivers/components/driver-history-
 import { DriverPaymentsCard } from "@/features/payments/components/driver-payments-card";
 import { DriverFilesCard } from "@/features/drivers/components/driver-files-card";
 import { AssignVehicleDialog } from "@/features/drivers/components/assign-vehicle-dialog";
+import { CorrectRentDialog } from "@/features/drivers/components/correct-rent-dialog";
 import { CIVILITY_LABELS, displayStatus, ID_TYPE_LABELS, RELATIONSHIP_LABELS } from "@/features/drivers/lib/driver-labels";
 import { driversService } from "@/features/drivers/services/drivers.service";
 
@@ -49,7 +50,8 @@ function DriverDetailContent({ id }: { id: string }) {
   const { can } = usePermissions();
   const driver = useAsync(() => driversService.get(id), [id]);
   const [action, setAction] = useState<DriverAction | null>(null);
-  const [leaves, setLeaves] = useState<false | "leaves" | "half-days">(false);
+  const [leaves, setLeaves] = useState<false | "leaves" | "half-days" | "stops">(false);
+  const [correctingRent, setCorrectingRent] = useState(false);
   const [photoVersion, setPhotoVersion] = useState(0);
   const [accountVersion, setAccountVersion] = useState(0);
   const [assigning, setAssigning] = useState(false);
@@ -78,8 +80,10 @@ function DriverDetailContent({ id }: { id: string }) {
             <Badge variant={displayStatus(d).variant}>{displayStatus(d).label}</Badge>
             <Button variant="outline" onClick={() => setLeaves("leaves")}>Gérer les arrêts</Button>
             {d.contract && can(PERMISSIONS.INCIDENTS_DECLARE) && <Button variant="outline" onClick={() => setLeaves("half-days")}>Demi-journée</Button>}
+            {d.contract && can(PERMISSIONS.INCIDENTS_DECLARE) && <Button variant="outline" onClick={() => setLeaves("stops")}>Arrêt de loyer</Button>}
             {can(PERMISSIONS.DRIVERS_UPDATE) && <Link href={`/drivers/${id}/edit`}><Button variant="outline">Modifier</Button></Link>}
             {d.contract && can(PERMISSIONS.CONTRACTS_READ) && <Link href={`/contracts/${d.contract.id}`}><Button variant="outline">Contrat</Button></Link>}
+            {d.contract && can(PERMISSIONS.CONTRACTS_CORRECT_RENT) && <Button variant="outline" onClick={() => setCorrectingRent(true)}>Corriger le loyer</Button>}
             {availableActions(d, can).filter((item) => item.kind !== "release-vehicle").map((item) => (
               <Button key={item.kind} variant="outline" className={item.destructive ? "text-red-600 hover:bg-red-50" : undefined} onClick={() => setAction({ kind: item.kind, driver: d })}>{item.label}</Button>
             ))}
@@ -184,6 +188,7 @@ function DriverDetailContent({ id }: { id: string }) {
       {leaves && <DriverLeavesDialog driver={d} initialTab={leaves} canDeclare={can(PERMISSIONS.DRIVERS_UPDATE)} onClose={() => setLeaves(false)} onChanged={() => driver.reload()} />}
 
       {assigning && <AssignVehicleDialog driver={d} onClose={() => setAssigning(false)} onSaved={() => { setAssigning(false); driver.reload(); }} />}
+      {correctingRent && <CorrectRentDialog driver={d} onClose={() => setCorrectingRent(false)} onSaved={() => { setCorrectingRent(false); driver.reload(); }} />}
       <DriverActionDialogs target={action} onClose={() => setAction(null)}
         onDone={(kind) => { setAction(null); if (kind === "delete") router.replace("/drivers"); else { setAccountVersion((v) => v + 1); driver.reload(); } }} />
     </div>

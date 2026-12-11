@@ -175,9 +175,11 @@ class DriverCreationTest extends AbstractDriverTest {
         multipartCreate(body().build(), PNG, root, "GA").andExpect(status().isCreated());
     }
 
+    // ADR-0058: carrying over a used vehicle's days is automatic, not a staff decision, so this
+    // (now vestigial) flag needs no permission of its own.
     @Test
-    void createDriverRejectsCarryOverWithoutThePermission() throws Exception {
+    void creatingADriverNeedsNoExtraPermissionRegardlessOfCarryOverUsedDays() throws Exception {
         createDriver(manager, body().root("contract", java.util.Map.of("deposit", 250000, "carryOverUsedDays", true)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated());
     }
 }

@@ -33,7 +33,7 @@ const period = (leave: Leave) => (leave.startDate === leave.endDate ? day(leave.
 interface DriverLeavesDialogProps {
   driver: Driver;
   canDeclare: boolean;
-  initialTab?: "leaves" | "half-days";
+  initialTab?: "leaves" | "half-days" | "stops";
   onClose: () => void;
   // Called after a declaration or a cancellation, so the caller can refresh the driver's status.
   onChanged: () => void;
@@ -44,7 +44,7 @@ export function DriverLeavesDialog({ driver, canDeclare, initialTab = "leaves", 
   const { addToast } = useToast();
   const history = useAsync(() => driversService.leaves(driver.id), [driver.id]);
   const { can } = usePermissions();
-  const [tab, setTab] = useState<"leaves" | "half-days">(initialTab);
+  const [tab, setTab] = useState<"leaves" | "half-days" | "stops">(initialTab);
   const showHalfDays = Boolean(driver.contract) && can(PERMISSIONS.PAYMENTS_READ);
   const [type, setType] = useState<LeaveType>("SINGLE_DAY");
   const [start, setStart] = useState("");
@@ -88,9 +88,11 @@ export function DriverLeavesDialog({ driver, canDeclare, initialTab = "leaves", 
 
   return (
     <Dialog isOpen onClose={onClose} title="Gérer les arrêts" description={`${driver.personal.lastName} ${driver.personal.firstName}. Le loyer n'est pas dû les jours d'arrêt déclarés.`} className="max-w-2xl">
-      {showHalfDays && <Tabs tabs={[{ value: "leaves", label: "Arrêts" }, { value: "half-days", label: "Demi-journées" }]} value={tab} onChange={setTab} label="Arrêts et demi-journées" />}
+      {showHalfDays && <Tabs tabs={[{ value: "leaves", label: "Arrêts" }, { value: "half-days", label: "Demi-journées" }, { value: "stops", label: "Arrêts de loyer" }]} value={tab} onChange={setTab} label="Congés, demi-journées et arrêts de loyer" />}
       {tab === "half-days" && showHalfDays ? (
-        <div className="pt-4"><HalfDaysPanel driverId={driver.id} driverName={`${driver.personal.lastName} ${driver.personal.firstName}`} contractStart={driver.contract?.startDate} canDeclare={can(PERMISSIONS.INCIDENTS_DECLARE)} onChanged={onChanged} /></div>
+        <div className="pt-4"><HalfDaysPanel driverId={driver.id} driverName={`${driver.personal.lastName} ${driver.personal.firstName}`} contractStart={driver.contract?.startDate} kind="HALF_DAY" canDeclare={can(PERMISSIONS.INCIDENTS_DECLARE)} onChanged={onChanged} /></div>
+      ) : tab === "stops" && showHalfDays ? (
+        <div className="pt-4"><HalfDaysPanel driverId={driver.id} driverName={`${driver.personal.lastName} ${driver.personal.firstName}`} contractStart={driver.contract?.startDate} kind="STOP" canDeclare={can(PERMISSIONS.INCIDENTS_DECLARE)} onChanged={onChanged} /></div>
       ) : (
       <div className="space-y-6">
         {canDeclare && (

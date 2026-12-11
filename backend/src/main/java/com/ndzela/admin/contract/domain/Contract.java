@@ -55,6 +55,14 @@ public class Contract extends TenantOwned {
     @Column(name = "daily_rent", nullable = false)
     private BigDecimal dailyRent;
 
+    // Set together, only by a rent correction (ADR-0059): the rent before the fix, and the first day
+    // the new one applies. Null until a contract's rent is ever corrected.
+    @Column(name = "rent_before_correction")
+    private BigDecimal rentBeforeCorrection;
+
+    @Column(name = "rent_corrected_from")
+    private LocalDate rentCorrectedFrom;
+
     @Column(nullable = false)
     private BigDecimal deposit;
 

@@ -158,16 +158,23 @@ public final class AccountCalculator {
 
     // A stop means no rent that day, a half day means half of it; any other day is the full rent.
     private static BigDecimal rentOf(LocalDate day, AccountInput in) {
+        BigDecimal full = fullRentOf(day, in);
         for (AccountIncident incident : in.incidents()) {
             if (incident.day().equals(day)) {
-                return incident.kind() == DayIncidentKind.STOP ? BigDecimal.ZERO : in.dailyRent().divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
+                return incident.kind() == DayIncidentKind.STOP ? BigDecimal.ZERO : full.divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
             }
         }
         // The contract's own start day (when it is billable, ADR-0052) is a half day when signed from noon on.
         if (in.startDayBillable() && day.equals(in.contractStart()) && isAfterNoonAtSigning(in)) {
-            return in.dailyRent().divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
+            return full.divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
         }
-        return in.dailyRent();
+        return full;
+    }
+
+    // ADR-0059: a rent correction is forward-only, so a day due before the changeover is still priced
+    // at the rent that was actually in force that day, never at a later correction.
+    private static BigDecimal fullRentOf(LocalDate day, AccountInput in) {
+        return in.rentCorrectedFrom() != null && day.isBefore(in.rentCorrectedFrom()) ? in.rentBeforeCorrection() : in.dailyRent();
     }
 
     private static boolean isAfterNoonAtSigning(AccountInput in) {
