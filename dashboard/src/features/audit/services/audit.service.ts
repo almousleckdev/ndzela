@@ -8,4 +8,5 @@ export const auditService = {
   search: (filters: AuditFilters, page: number, size: number, sort?: string) =>
     apiClient<Page<AuditLog>>(`/audit?${queryString({ ...filters, actor: filters.actor.trim(), sort, page, size })}`),
   exportPath: (filters: AuditFilters, format: ExportFormat) => `/audit/export?${queryString({ ...filters, actor: filters.actor.trim(), format })}`,
+  recordPageView: (page: string) => apiClient("/audit/page-views", { method: "POST", body: { page } }).catch(() => {}),
 };
