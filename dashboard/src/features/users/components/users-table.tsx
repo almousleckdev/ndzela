@@ -13,6 +13,7 @@ import { DateRangePicker } from "@/components/data-table/date-range-picker";
 import { columnsFor } from "@/components/data-table/features";
 import { FilterPill } from "@/components/data-table/filter-pill";
 import { SearchField } from "@/components/data-table/search-field";
+import { Tabs } from "@/components/ui/tabs";
 import { Toolbar } from "@/components/layout/page";
 import { describeRange, NO_RANGE, type DateRange } from "@/lib/date-range";
 import { timeAgo } from "@/lib/time";
@@ -43,6 +44,7 @@ export function UsersTable({ users, onAction, onInvite, onBulkDeleted }: UsersTa
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const myEmail = useAuthStore((state) => state.user?.email);
   const showCountryColumn = useAuthStore((state) => state.user?.isGlobal || (state.user?.countries.length ?? 0) > 1);
+  const [scope, setScope] = useState<"ALL" | "GLOBAL">("ALL");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [role, setRole] = useState("");
@@ -51,13 +53,14 @@ export function UsersTable({ users, onAction, onInvite, onBulkDeleted }: UsersTa
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return users.filter((user) => {
+      if (scope === "GLOBAL" && !user.isGlobal) return false;
       if (status && user.status !== status) return false;
       if (role && !user.roles.some((r) => r.name === role)) return false;
       if (needle && !`${displayName(user)} ${user.email}`.toLowerCase().includes(needle)) return false;
       const day = format(new Date(user.createdAt), "yyyy-MM-dd");
       return (!range.from || day >= range.from) && (!range.to || day <= range.to);
     });
-  }, [users, search, status, role, range]);
+  }, [users, scope, search, status, role, range]);
 
   const columns = useMemo(() => col.columns([
     col.accessor((u) => displayName(u), { id: "name", header: "Utilisateur", cell: (c) => (
@@ -94,6 +97,13 @@ export function UsersTable({ users, onAction, onInvite, onBulkDeleted }: UsersTa
 
   return (
     <div>
+      {showCountryColumn && (
+        <Tabs label="Portée" value={scope} onChange={setScope}
+          tabs={[
+            { value: "ALL", label: `Tous (${users.length})` },
+            { value: "GLOBAL", label: `Globaux (${users.filter((u) => u.isGlobal).length})` },
+          ]} />
+      )}
       <Toolbar start={(
         <>
           <SearchField label="Rechercher un utilisateur" placeholder="Nom ou email" value={search} onChange={setSearch} />
