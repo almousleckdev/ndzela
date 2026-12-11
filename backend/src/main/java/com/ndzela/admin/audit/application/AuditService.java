@@ -2,6 +2,7 @@ package com.ndzela.admin.audit.application;
 
 import com.ndzela.admin.audit.domain.AuditLog;
 import com.ndzela.admin.audit.domain.AuditLogRepository;
+import com.ndzela.admin.audit.domain.AuditedPage;
 import com.ndzela.admin.common.web.ClientAddress;
 import com.ndzela.admin.common.web.RequestCorrelationFilter;
 import com.ndzela.admin.country.domain.CountryRepository;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 // Writes the append-only audit trail.
@@ -22,6 +25,8 @@ import java.util.UUID;
 public class AuditService {
     private static final String SUCCESS = "SUCCESS";
     private static final String FAILURE = "FAILURE";
+    private static final String PAGE_VIEWED = "PAGE_VIEWED";
+    private static final Duration PAGE_VIEW_WINDOW = Duration.ofMinutes(2);
 
     private final AuditLogRepository logs;
     private final CountryRepository countries;
@@ -29,6 +34,22 @@ public class AuditService {
     @Transactional
     public void record(String action, String targetType, String targetId, String targetLabel, UUID countryId, String details) {
         save(currentActor(), action, targetType, targetId, targetLabel, countryId, SUCCESS, null, details);
+    }
+
+    @Transactional
+    public void recordPageView(AuditedPage page, UUID countryId) {
+        recordPageView(page, countryId, Instant.now());
+    }
+
+    @Transactional
+    void recordPageView(AuditedPage page, UUID countryId, Instant now) {
+        String actor = currentActor();
+        boolean recent = logs.findFirstByActorAndActionAndTargetOrderByCreatedAtDesc(actor, PAGE_VIEWED, page.label())
+                .map(last -> !last.getCreatedAt().toInstant().isBefore(now.minus(PAGE_VIEW_WINDOW)))
+                .orElse(false);
+        if (!recent) {
+            save(actor, PAGE_VIEWED, "PAGE", null, page.label(), countryId, SUCCESS, null, null);
+        }
     }
 
     // Records a sign-in outcome in its own transaction, so a failed request still leaves its record.
