@@ -1,5 +1,6 @@
 package com.ndzela.admin.vehicle.application;
 
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportKind;
 import com.ndzela.admin.common.text.ColorNames;
 import com.ndzela.admin.audit.application.AuditService;
@@ -37,7 +38,9 @@ public class VehicleExportService {
         List<VehicleResponse> rows = vehicleQueries.listForExport(status, q, from, to);
         List<List<Object>> lines = rows.stream().map(v -> Arrays.<Object>asList(v.fleetNumber(), v.brand(), v.model(), String.valueOf(v.year()), v.plate(), ColorNames.of(v.color()),
                 v.dailyRent(), v.purchasePrice(), STATUS.get(v.status()), v.statusReason() == null ? "" : v.statusReason())).toList();
-        audit.record("VEHICLES_EXPORTED", "VEHICLE", null, "Export véhicules", TenantHolder.current().countryId(), lines.size() + " lignes");
+        audit.record("VEHICLES_EXPORTED", "VEHICLE", null, "Export véhicules", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, lines.size(), ExportAuditDetail.dateRange(from, to),
+                        status == null ? null : "statut : " + status, (q == null || q.isBlank()) ? null : "recherche : " + q));
         ExportTable table = new ExportTable("Liste des véhicules", branding.header(from, to), List.of(ExportColumn.text("Numéro", 10), ExportColumn.text("Marque", 14), ExportColumn.text("Modèle", 16),
                 ExportColumn.text("Année", 8), ExportColumn.text("Immatriculation", 15), ExportColumn.text("Couleur", 12), ExportColumn.of("Loyer journalier (FCFA)", ExportKind.MONEY, 14),
                 ExportColumn.of("Prix d'achat (FCFA)", ExportKind.MONEY, 16), ExportColumn.text("Statut", 12), ExportColumn.text("Motif", 24)), lines, null);

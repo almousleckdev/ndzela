@@ -36,7 +36,7 @@ class ExportsTest extends AbstractDriverTest {
         assertEquals(1, data.size());
         assertEquals("=EVIL", data.get(0).get(0), "a formula-like value stays text");
         assertTrue(data.get(0).contains("Actif"));
-        assertEquals(1, rows("select count(*) from audit_logs where action = 'DRIVERS_EXPORTED' and details = '1 lignes'"));
+        assertEquals(1, rows("select count(*) from audit_logs where action = 'DRIVERS_EXPORTED' and details = 'Excel · 1 lignes'"));
 
         assertTrue(ExportSheets.data(ExportSheets.rows(send(get("/api/v1/drivers/export?status=SUSPENDED"), manager))).isEmpty());
         send(get("/api/v1/drivers/export?status=NOPE"), manager).andExpect(status().isBadRequest());

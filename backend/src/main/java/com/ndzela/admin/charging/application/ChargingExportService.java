@@ -5,6 +5,7 @@ import com.ndzela.admin.charging.api.dto.RechargeResponse;
 import com.ndzela.admin.charging.domain.ChargingEntry;
 import com.ndzela.admin.charging.domain.ChargingEntryRepository;
 import com.ndzela.admin.charging.domain.ChargingEntryType;
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportColumn;
 import com.ndzela.admin.common.export.ExportFile;
 import com.ndzela.admin.common.export.ExportFormat;
@@ -68,7 +69,8 @@ public class ChargingExportService {
                     e.getReason() == null ? "" : e.getReason(), live ? "" : e.getType() == ChargingEntryType.RECHARGE ? "Annulée" : "", e.getRecordedBy()));
         }
         List<Object> totals = Arrays.<Object>asList("TOTAL (" + count + (count > 1 ? " recharges non annulées)" : " recharge non annulée)"), null, null, null, null, null, queries.whole(total), null, null, null, null, null, null, null, null);
-        audit.record("CHARGING_EXPORTED", "CHARGING", null, "Export des recharges", TenantHolder.current().countryId(), "recharges, " + rows.size() + " lignes");
+        audit.record("CHARGING_EXPORTED", "CHARGING", null, "Export des recharges", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, rows.size(), ExportAuditDetail.dateRange(from, to), (q == null || q.isBlank()) ? null : "recherche : " + q));
         ExportTable table = new ExportTable("Recharges", branding.header(from, to), COLUMNS, lines, totals);
         return ExportFile.of(table, format, "recharges" + suffix(from, to));
     }

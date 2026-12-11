@@ -1,6 +1,7 @@
 package com.ndzela.admin.payment.application;
 
 import com.ndzela.admin.audit.application.AuditService;
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportColumn;
 import com.ndzela.admin.common.export.ExportFile;
 import com.ndzela.admin.common.export.ExportFormat;
@@ -36,7 +37,8 @@ public class EarningsExportService {
         List<List<Object>> lines = rows.stream().map(r -> Arrays.<Object>asList(r.name(), r.former() ? "Ancien" : "Actuel", r.contractNumber() == null ? "" : r.contractNumber(),
                 r.totalPaid(), r.lastPayment() == null ? "" : branding.dateTime(r.lastPayment()))).toList();
         List<Object> totals = Arrays.<Object>asList("Total encaissé", "", "", earnings.summary(from, to).collected(), "");
-        audit.record("EARNINGS_EXPORTED", "PAYMENT", null, "Export du total encaissé", TenantHolder.current().countryId(), lines.size() + " lignes");
+        audit.record("EARNINGS_EXPORTED", "PAYMENT", null, "Export du total encaissé", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, lines.size(), ExportAuditDetail.dateRange(from, to)));
         return ExportFile.of(new ExportTable("Total encaissé", branding.header(from, to), COLUMNS, lines, totals), format, "total-encaisse");
     }
 }

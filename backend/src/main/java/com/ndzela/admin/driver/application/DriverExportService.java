@@ -1,5 +1,6 @@
 package com.ndzela.admin.driver.application;
 
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportKind;
 import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.common.export.ExportFile;
@@ -58,7 +59,10 @@ public class DriverExportService {
                     onLeaveIds.contains(d.getId()) ? "En arrêt" : STATUS.get(d.getStatus()), d.getStatusReason() == null ? "" : d.getStatusReason(),
                     v == null ? "" : v.fleetNumber(), v == null ? "" : v.plate(), d.getTrainingCenter() == null ? "" : d.getTrainingCenter().getName(), branding.day(d.getCreatedAt()));
         }).toList();
-        audit.record("DRIVERS_EXPORTED", "DRIVER", null, "Export chauffeurs", TenantHolder.current().countryId(), lines.size() + " lignes");
+        audit.record("DRIVERS_EXPORTED", "DRIVER", null, "Export chauffeurs", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, lines.size(), ExportAuditDetail.dateRange(from, to),
+                        status == null ? null : "statut : " + status, onLeave == null ? null : (onLeave ? "en arrêt" : "hors arrêt"),
+                        (q == null || q.isBlank()) ? null : "recherche : " + q));
         ExportTable table = new ExportTable("Liste des chauffeurs", branding.header(from, to), List.of(ExportColumn.text("Nom", 22), ExportColumn.text("Prénom", 20), ExportColumn.text("Téléphone", 16),
                 ExportColumn.text("Email", 28), ExportColumn.text("Statut", 11), ExportColumn.text("Motif", 24), ExportColumn.text("Véhicule", 12), ExportColumn.text("Immatriculation", 15),
                 ExportColumn.text("Centre de formation", 24), ExportColumn.of("Créé le", ExportKind.DATE, 14)), lines, null);

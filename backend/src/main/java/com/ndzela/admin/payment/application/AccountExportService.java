@@ -1,5 +1,6 @@
 package com.ndzela.admin.payment.application;
 
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportKind;
 import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.common.export.ExportFile;
@@ -45,7 +46,12 @@ public class AccountExportService {
     public ExportFile export(String filter, String q, LocalDate lateFrom, LocalDate lateTo, LocalDate paidFrom, LocalDate paidTo, ExportFormat format) {
         List<AccountRow> rows = accounts.accounts(filter, q, lateFrom, lateTo, paidFrom, paidTo, null, 0, EXPORT_LIMIT).items();
         List<List<Object>> lines = rows.stream().map(this::line).toList();
-        audit.record("ACCOUNTS_EXPORTED", "PAYMENT", null, "Export des comptes chauffeurs", TenantHolder.current().countryId(), lines.size() + " lignes");
+        String lateRange = ExportAuditDetail.dateRange(lateFrom, lateTo);
+        String paidRange = ExportAuditDetail.dateRange(paidFrom, paidTo);
+        audit.record("ACCOUNTS_EXPORTED", "PAYMENT", null, "Export des comptes chauffeurs", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, lines.size(), (filter == null || filter.isBlank()) ? null : "filtre : " + filter,
+                        (q == null || q.isBlank()) ? null : "recherche : " + q, lateRange == null ? null : "retard " + lateRange,
+                        paidRange == null ? null : "paiement " + paidRange));
         var header = branding.header(paidFrom != null ? paidFrom : lateFrom, paidTo != null ? paidTo : lateTo);
         return ExportFile.of(new ExportTable("Comptes des chauffeurs", header, COLUMNS, lines, null), format, "comptes-chauffeurs");
     }

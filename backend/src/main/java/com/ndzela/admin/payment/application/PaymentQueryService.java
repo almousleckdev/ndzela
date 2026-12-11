@@ -1,5 +1,6 @@
 package com.ndzela.admin.payment.application;
 
+import com.ndzela.admin.common.export.ExportAuditDetail;
 import com.ndzela.admin.common.export.ExportKind;
 import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.common.exception.BusinessRuleViolationException;
@@ -81,7 +82,10 @@ public class PaymentQueryService {
         Map<UUID, DriverRef> drivers = driverArrears.refs(rows.stream().map(LedgerEntry::getDriverId).collect(Collectors.toSet()));
         Set<UUID> reversed = reversedAmong(rows);
         List<List<Object>> lines = rows.stream().map(e -> line(e, drivers.get(e.getDriverId()), reversed.contains(e.getId()))).toList();
-        audit.record("PAYMENTS_EXPORTED", "PAYMENT", null, "Export des paiements", TenantHolder.current().countryId(), lines.size() + " lignes");
+        audit.record("PAYMENTS_EXPORTED", "PAYMENT", null, "Export des paiements", TenantHolder.current().countryId(),
+                ExportAuditDetail.describe(format, lines.size(), ExportAuditDetail.dateRange(from, to),
+                        type == null ? null : "type : " + type, method == null ? null : "moyen : " + method,
+                        (q == null || q.isBlank()) ? null : "recherche : " + q));
         ExportTable table = new ExportTable("Historique des paiements", branding.header(from, to), EXPORT_COLUMNS, lines, null);
         return ExportFile.of(table, format, "paiements");
     }
