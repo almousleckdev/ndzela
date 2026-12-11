@@ -20,6 +20,7 @@ import com.ndzela.admin.payment.application.model.PaymentReceiptFile;
 import com.ndzela.admin.payment.application.PaymentService;
 import com.ndzela.admin.payment.domain.LedgerEntryType;
 import com.ndzela.admin.payment.domain.PaymentMethod;
+import com.ndzela.admin.security.model.CurrentActor;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,16 +31,21 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
 public class PaymentController {
+    private static final Set<String> ARREARS_ONLY_FILTERS = Set.of("LATE", "AWAITING", "YELLOW", "DARK_YELLOW", "RED");
+
     private final PaymentService payments;
     private final PaymentQueryService queries;
     private final AccountQueryService accountQueries;
@@ -55,14 +61,17 @@ public class PaymentController {
     }
 
     @GetMapping("/api/v1/payments/accounts")
-    @PreAuthorize("hasAuthority('payments:read')")
+    @PreAuthorize("hasAnyAuthority('payments:read', 'arrears:read')")
     public PageResponse<AccountRow> accounts(
             @RequestParam(defaultValue = "ALL") String filter, @RequestParam(required = false) String q,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lateTo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidTo, @RequestParam(required = false) String sort,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, Authentication authentication) {
+        if (!CurrentActor.from(authentication).permissions().contains("payments:read") && !ARREARS_ONLY_FILTERS.contains(filter)) {
+            throw new AccessDeniedException("Missing permission payments:read");
+        }
         return accountQueries.accounts(filter, q, lateFrom, lateTo, paidFrom, paidTo, sort, page, size);
     }
 
