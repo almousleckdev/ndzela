@@ -1,4 +1,4 @@
-export type LoginStep = "EMAIL_OTP" | "MFA_SETUP" | "MFA_VERIFY";
+export type LoginStep = "EMAIL_OTP" | "MFA_SETUP" | "MFA_VERIFY" | "PASSWORD_CHANGE_REQUIRED";
 
 export interface LoginStepResponse {
   challengeToken: string;

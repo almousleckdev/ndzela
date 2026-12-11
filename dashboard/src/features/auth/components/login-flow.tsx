@@ -8,6 +8,7 @@ import { ForgotPasswordStep } from "@/features/auth/components/forgot-password-s
 import { ForgotPasswordCodeStep } from "@/features/auth/components/forgot-password-code-step";
 import { ForgotPasswordDone } from "@/features/auth/components/forgot-password-done";
 import { MfaSetupStep } from "@/features/auth/components/mfa-setup-step";
+import { PasswordChangeStep } from "@/features/auth/components/password-change-step";
 
 export function LoginFlow() {
   const flow = useLoginFlow();
@@ -32,6 +33,8 @@ export function LoginFlow() {
       );
     case "FORGOT_PASSWORD_DONE":
       return <ForgotPasswordDone onBack={flow.backToStart} />;
+    case "PASSWORD_CHANGE_REQUIRED":
+      return <PasswordChangeStep onSubmit={(values) => flow.submitPasswordChange(step.challengeToken, values)} />;
     case "OTP":
       return (
         <CodeStep

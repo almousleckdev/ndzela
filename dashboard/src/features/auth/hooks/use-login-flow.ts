@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage, isSessionExpired } from "@/lib/errors";
 import { authService } from "@/features/auth/services/auth.service";
-import type { CredentialsValues, ForgotPasswordValues, ResetPasswordWithCodeValues } from "@/features/auth/schemas/auth";
+import type { CredentialsValues, ForgotPasswordValues, ResetPasswordValues, ResetPasswordWithCodeValues } from "@/features/auth/schemas/auth";
 import type { MfaSetupResponse } from "@/features/auth/types";
 
 export type LoginFlowStep =
@@ -14,6 +14,7 @@ export type LoginFlowStep =
   | { name: "FORGOT_PASSWORD_CODE"; email: string }
   | { name: "FORGOT_PASSWORD_DONE" }
   | { name: "OTP"; challengeToken: string; resendInSeconds: number }
+  | { name: "PASSWORD_CHANGE_REQUIRED"; challengeToken: string }
   | { name: "MFA_SETUP"; challengeToken: string; setup: MfaSetupResponse }
   | { name: "TOTP"; challengeToken: string };
 
@@ -42,9 +43,16 @@ export function useLoginFlow() {
 
     submitCredentials: ({ email, password }: CredentialsValues) =>
       attempt(async () => {
-        const { challengeToken, resendInSeconds } = await authService.login(email, password);
-        setStep({ name: "OTP", challengeToken, resendInSeconds });
+        const { challengeToken, nextStep, resendInSeconds } = await authService.login(email, password);
+        if (nextStep === "PASSWORD_CHANGE_REQUIRED") setStep({ name: "PASSWORD_CHANGE_REQUIRED", challengeToken });
+        else setStep({ name: "OTP", challengeToken, resendInSeconds });
       }, "Email ou mot de passe incorrect."),
+
+    submitPasswordChange: (challengeToken: string, { newPassword }: ResetPasswordValues) =>
+      attempt(async () => {
+        const { resendInSeconds } = await authService.changePasswordDuringLogin(challengeToken, newPassword);
+        setStep({ name: "OTP", challengeToken, resendInSeconds });
+      }, "Impossible de mettre à jour le mot de passe."),
 
     submitForgotPassword: ({ email }: ForgotPasswordValues) =>
       attempt(async () => {

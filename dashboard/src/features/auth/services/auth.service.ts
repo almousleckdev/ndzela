@@ -18,6 +18,9 @@ export const authService = {
   beginMfaSetup: (challengeToken: string) =>
     apiClient<MfaSetupResponse>("/auth/mfa/setup", { method: "POST", body: { challengeToken }, ...PUBLIC }),
 
+  changePasswordDuringLogin: (challengeToken: string, newPassword: string) =>
+    apiClient<LoginStepResponse>("/auth/password-change", { method: "POST", body: { challengeToken, newPassword }, ...PUBLIC }),
+
   // Final login step
   async verifyTotp(challengeToken: string, code: string): Promise<void> {
     const { accessToken } = await apiClient<AuthResponse>("/auth/verify-totp", {
