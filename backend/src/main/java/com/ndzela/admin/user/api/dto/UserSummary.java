@@ -23,9 +23,11 @@ public record UserSummary(
         List<RoleRef> roles,
         boolean isGlobal,
         List<CountryResponse> countries,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        boolean online,
+        OffsetDateTime lastLoginAt
 ) {
-    public static UserSummary from(User user) {
+    public static UserSummary from(User user, boolean online) {
         List<RoleRef> roles = user.getRoles().stream()
                 .map(role -> new RoleRef(role.getId(), role.getName()))
                 .sorted(Comparator.comparing(RoleRef::name))
@@ -36,6 +38,6 @@ public record UserSummary(
                 .toList();
         return new UserSummary(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
                 user.getPhoneNumber(), List.copyOf(user.getAdditionalPhoneNumbers()), user.getProfilePictureUrl(), user.getStatus(), user.getStatusReason(),
-                user.isMfaEnabled(), roles, user.isGlobal(), countries, user.getCreatedAt());
+                user.isMfaEnabled(), roles, user.isGlobal(), countries, user.getCreatedAt(), online, user.getLastLoginAt());
     }
 }

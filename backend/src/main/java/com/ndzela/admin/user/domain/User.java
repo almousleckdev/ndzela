@@ -69,6 +69,13 @@ public class User {
     @Column(name = "session_id")
     private String sessionId;
 
+    @Column(name = "last_login_at")
+    private OffsetDateTime lastLoginAt;
+
+    @Builder.Default
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
     // Default/home country: where the switcher starts and which brand an email uses. Not a security boundary.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "country_id")

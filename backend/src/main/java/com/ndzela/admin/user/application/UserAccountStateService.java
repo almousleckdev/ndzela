@@ -43,7 +43,7 @@ public class UserAccountStateService {
             user.setStatusReason(null);
             users.record("USER_ENABLED", user, null);
         }
-        return UserSummary.from(userRepository.save(user));
+        return UserSummary.from(userRepository.save(user), false);
     }
 
     @Transactional
@@ -62,7 +62,7 @@ public class UserAccountStateService {
         userRepository.save(user);
         refreshTokens.revokeAll(user.getEmail());
         users.record("USER_LOCKED", user, "reason: " + reason.trim());
-        return UserSummary.from(user);
+        return UserSummary.from(user, false);
     }
 
     @Transactional
@@ -76,7 +76,7 @@ public class UserAccountStateService {
         user.setFailedAttempts(0);
         user.setLockExpiration(null);
         users.record("USER_UNLOCKED", user, null);
-        return UserSummary.from(userRepository.save(user));
+        return UserSummary.from(userRepository.save(user), false);
     }
 
     // For a lost or replaced phone: the user must enrol a new authenticator at their next login.
@@ -97,7 +97,7 @@ public class UserAccountStateService {
         notifications.notify(user, "MFA_RESET", "Authentificateur réinitialisé",
                 "Un administrateur a réinitialisé votre authentificateur. Vous le configurerez à la prochaine connexion.");
         users.record("USER_MFA_RESET", user, null);
-        return UserSummary.from(user);
+        return UserSummary.from(user, false);
     }
 
     @Transactional

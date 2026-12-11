@@ -28,6 +28,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
+
 import java.util.Locale;
 import java.util.Map;
 
@@ -137,6 +139,7 @@ public class AuthService {
         // session-id save below doesn't write back the stale pre-login values (same bug class as the driver side).
         user = userRepository.findByEmail(user.getEmail()).orElseThrow();
         user.setSessionId(OpaqueTokens.generate());
+        user.setLastLoginAt(OffsetDateTime.now());
         userRepository.save(user);
         refreshTokens.revokeAll(user.getEmail());
         return issueTokens(user, refreshTokens.issue(user.getEmail(), user.getSessionId()));

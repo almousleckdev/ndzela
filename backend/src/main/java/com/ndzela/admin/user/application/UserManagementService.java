@@ -54,7 +54,7 @@ public class UserManagementService {
     public List<UserSummary> list() {
         return visibleUsers().stream()
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
-                .map(UserSummary::from)
+                .map(u -> UserSummary.from(u, refreshTokens.hasActiveSession(u.getEmail())))
                 .toList();
     }
 
@@ -86,7 +86,7 @@ public class UserManagementService {
         notifications.notifyHolders("users:read", user.countryIdOrNull(), actor.email(), "USER_CREATED", "Nouvel utilisateur",
                 "Le compte " + email + " a été créé par " + actor.email() + ".");
         record("USER_CREATED", user, "roles: " + roleNames(roles));
-        return UserSummary.from(user);
+        return UserSummary.from(user, false);
     }
 
     @Transactional
@@ -117,7 +117,7 @@ public class UserManagementService {
             notifications.notify(user, "ROLES_CHANGED", "Vos rôles ont changé",
                     "Vos accès ont été mis à jour par " + actor.email() + ".");
         }
-        return UserSummary.from(user);
+        return UserSummary.from(user, false);
     }
 
     @Transactional

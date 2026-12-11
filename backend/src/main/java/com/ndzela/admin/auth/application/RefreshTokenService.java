@@ -79,6 +79,10 @@ public class RefreshTokenService {
         redis.delete(GRACE_PREFIX + hash);
     }
 
+    public boolean hasActiveSession(String subject) {
+        return Boolean.TRUE.equals(redis.hasKey(USER_INDEX_PREFIX + subject));
+    }
+
     public void revokeAll(String subject) {
         var hashes = redis.opsForSet().members(USER_INDEX_PREFIX + subject);
         if (hashes != null) {
