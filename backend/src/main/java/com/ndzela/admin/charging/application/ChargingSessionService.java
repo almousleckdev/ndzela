@@ -68,7 +68,7 @@ public class ChargingSessionService {
         List<Object> totals = Arrays.<Object>asList("TOTAL (" + rows.size() + (rows.size() > 1 ? " sessions)" : " session)"), null, null, null, null, null, null, null, energy, null, amount, null, null, null, null, null, null, null, null);
         audit.record("CHARGING_EXPORTED", "CHARGING", null, "Export des sessions du réseau", TenantHolder.current().countryId(),
                 ExportAuditDetail.describe(format, rows.size(), ExportAuditDetail.dateRange(from, to),
-                        status == null ? null : "statut : " + status, kind == null ? null : "portée : " + kind,
+                        (status == null || status.isBlank()) ? null : "statut : " + status, kind == null ? null : "type : " + kind,
                         (q == null || q.isBlank()) ? null : "recherche : " + q));
         ExportTable table = new ExportTable("Sessions du réseau", branding.header(from, to, scope(kind)), List.of(ExportColumn.text("Début", 16), ExportColumn.text("Fin", 16), ExportColumn.text("Borne", 16), ExportColumn.text("Connecteur", 11),
                 ExportColumn.text("Identifiant", 14), ExportColumn.text("Type", 16), ExportColumn.text("Chauffeur", 20), ExportColumn.text("Véhicule", 18), ExportColumn.of("Énergie (kWh)", ExportKind.DECIMAL, 11), ExportColumn.text("Durée", 9), ExportColumn.of("Montant calculé (FCFA)", ExportKind.MONEY, 14), ExportColumn.of("Total payé (FCFA)", ExportKind.MONEY, 14), ExportColumn.text("État du paiement Zella", 18),

@@ -116,4 +116,15 @@ class SessionExportTest extends AbstractZellaFeedTest {
         assertEquals(1, sheet.getLastRowNum() - 4, "only the totals row");
         assertTrue(cell(sheet.getRow(2), 1).contains("du 01/01/2000 au 02/01/2000"), cell(sheet.getRow(2), 1));
     }
+
+    @Test
+    void aBlankStatusFilterIsOmittedFromTheAuditDetail() throws Exception {
+        aDriverAndAPublicSession();
+
+        export("kind=ALL&status=");
+
+        String details = jdbc.queryForObject(
+                "select details from audit_logs where action = 'CHARGING_EXPORTED' and target = 'Export des sessions du réseau'", String.class);
+        assertFalse(details.contains("statut :"), details);
+    }
 }
