@@ -86,6 +86,18 @@ class VehicleUsageServiceTest {
     }
 
     @Test
+    void doesNotDoubleCountADayASameDayUnassignAndReassignBothTouch() {
+        // Wed 2026-11-18 ends the first assignment (e.g. taken off for an accident) and starts the
+        // second one (handed back the same day) - the vehicle was only in service once that day.
+        VehicleAssignment first = ended(UUID.randomUUID(), vehicleId, "2026-11-15", "2026-11-18");
+        VehicleAssignment second = ended(UUID.randomUUID(), vehicleId, "2026-11-18", "2026-12-11");
+        when(assignments.findAllByVehicleIdAndEndedAtIsNotNull(vehicleId)).thenReturn(List.of(first, second));
+
+        // One continuous span 2026-11-15 (Sun) .. 2026-12-11 (Fri): 27 calendar days, 4 Sundays -> 23 billable days.
+        assertEquals(23, service.usedDaysOf(vehicleId));
+    }
+
+    @Test
     void capsAtTwelveHundredAndFortyEightEvenWithMoreHistoryThanThat() {
         // Roughly 6 years of continuous Mon-Sat service, far more than 1248 billable days.
         VehicleAssignment long1 = ended(UUID.randomUUID(), vehicleId, "2020-01-06", "2026-01-01");
