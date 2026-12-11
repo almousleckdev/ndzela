@@ -8,6 +8,7 @@ import com.ndzela.admin.auth.api.dto.LoginStepResponse;
 import com.ndzela.admin.auth.api.dto.MfaSetupRequest;
 import com.ndzela.admin.auth.api.dto.MfaSetupResponse;
 import com.ndzela.admin.auth.api.dto.OtpVerifyRequest;
+import com.ndzela.admin.auth.api.dto.PasswordChangeRequest;
 import com.ndzela.admin.auth.api.dto.ResetPasswordRequest;
 import com.ndzela.admin.auth.api.dto.ResetPasswordWithCodeRequest;
 import com.ndzela.admin.auth.api.dto.TotpVerifyRequest;
@@ -43,6 +44,11 @@ public class AuthController {
     @PostMapping("/verify-otp")
     public LoginStepResponse verifyOtp(@Valid @RequestBody OtpVerifyRequest request) {
         return authService.verifyOtp(request.challengeToken(), request.otp());
+    }
+
+    @PostMapping("/password-change")
+    public LoginStepResponse passwordChange(@Valid @RequestBody PasswordChangeRequest request) {
+        return authService.completePasswordChange(request.challengeToken(), request.newPassword());
     }
 
     @PostMapping("/resend-otp")

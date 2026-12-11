@@ -27,6 +27,7 @@ import com.ndzela.admin.user.domain.UserStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 
@@ -87,6 +88,9 @@ public class AuthService {
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw failed(email, INVALID_LOGIN);
         }
+        if (user.isMustChangePassword()) {
+            return new LoginStepResponse(challenges.start(email), LoginStep.PASSWORD_CHANGE_REQUIRED, 0);
+        }
 
         sendOtp(user);
         return new LoginStepResponse(challenges.start(email), LoginStep.EMAIL_OTP, otpService.resendCooldownSeconds());
@@ -143,6 +147,17 @@ public class AuthService {
         userRepository.save(user);
         refreshTokens.revokeAll(user.getEmail());
         return issueTokens(user, refreshTokens.issue(user.getEmail(), user.getSessionId()));
+    }
+
+    @Transactional
+    public LoginStepResponse completePasswordChange(String challengeToken, String newPassword) {
+        LoginChallenge challenge = challenges.require(challengeToken, LoginStage.PASSWORD_VERIFIED);
+        User user = loadForChallenge(challenge);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        sendOtp(user);
+        return new LoginStepResponse(challengeToken, LoginStep.EMAIL_OTP, otpService.resendCooldownSeconds());
     }
 
     public AuthTokens refresh(String refreshToken) {
