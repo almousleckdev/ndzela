@@ -36,6 +36,7 @@ export const usersService = {
   unlock: (id: string) => apiClient<UserSummary>(`/users/${id}/unlock`, { method: "POST" }),
   resetMfa: (id: string) => apiClient<UserSummary>(`/users/${id}/reset-mfa`, { method: "POST" }),
   resendInvitation: (id: string) => apiClient(`/users/${id}/resend-invitation`, { method: "POST" }),
+  resetPassword: (id: string, password: string) => apiClient(`/users/${id}/password-reset`, { method: "POST", body: { password } }),
   staffAccess: (id: string) => apiClient<StaffAccess>(`/users/${id}/staff-access`),
   saveStaffAccess: (id: string, input: StaffAccessInput) => apiClient<StaffAccess>(`/users/${id}/staff-access`, { method: "PUT", body: input }),
   removeStaffAccess: (id: string) => apiClient(`/users/${id}/staff-access`, { method: "DELETE" }),

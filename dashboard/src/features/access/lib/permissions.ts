@@ -9,6 +9,7 @@ export const PERMISSIONS = {
   USERS_DELETE: "users:delete",
   USERS_EXPORT: "users:export",
   USERS_STAFF_ACCESS: "users:staff-access",
+  USERS_CREDENTIALS: "users:credentials",
   ROLES_READ: "roles:read",
   ROLES_CREATE: "roles:create",
   ROLES_UPDATE: "roles:update",

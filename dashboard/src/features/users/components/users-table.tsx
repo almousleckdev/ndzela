@@ -15,6 +15,7 @@ import { FilterPill } from "@/components/data-table/filter-pill";
 import { SearchField } from "@/components/data-table/search-field";
 import { Toolbar } from "@/components/layout/page";
 import { describeRange, NO_RANGE, type DateRange } from "@/lib/date-range";
+import { timeAgo } from "@/lib/time";
 import { RoleChip } from "@/features/access/components/role-chip";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS, roleLabel } from "@/features/access/lib/permissions";
@@ -69,6 +70,10 @@ export function UsersTable({ users, onAction, onInvite, onBulkDeleted }: UsersTa
       return <div className="flex flex-wrap gap-1.5">{row.countries.map((country) => <span key={country.id} className="inline-flex items-center gap-1.5"><CountryFlag code={country.code} />{country.name}</span>)}</div>;
     } })] : []),
     col.accessor("status", { id: "status", header: "Statut", cell: (c) => <Stack primary={<Status tone={TONE[c.getValue()]}>{STATUS_META[c.getValue()].label}</Status>} secondary={c.row.original.statusReason} /> }),
+    col.accessor("online", { id: "online", header: "Connexion", cell: (c) => {
+      const { online, lastLoginAt } = c.row.original;
+      return <Stack primary={<Status tone={online ? "good" : "neutral"}>{online ? "En ligne" : "Hors ligne"}</Status>} secondary={lastLoginAt ? timeAgo(lastLoginAt) : "Jamais connecté"} />;
+    } }),
     col.accessor("mfaEnabled", { id: "mfa", header: "Authentificateur", cell: (c) => (
       <span className={c.getValue() ? "inline-flex items-center gap-1.5" : "inline-flex items-center gap-1.5 text-muted"}>{c.getValue() ? <ShieldCheck className="h-4 w-4 text-emerald-600" /> : <ShieldAlert className="h-4 w-4" />}{c.getValue() ? "Configuré" : "Pas encore"}</span>
     ) }),

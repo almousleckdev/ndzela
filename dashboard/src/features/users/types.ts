@@ -23,4 +23,6 @@ export interface UserSummary {
   isGlobal: boolean;
   countries: Country[];
   createdAt: string;
+  online: boolean;
+  lastLoginAt: string | null;
 }

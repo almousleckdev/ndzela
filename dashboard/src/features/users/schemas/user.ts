@@ -9,3 +9,11 @@ export const userSchema = z.object({
 });
 
 export type UserValues = z.infer<typeof userSchema>;
+
+export const temporaryPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères").max(72, "72 caractères maximum"),
+    confirmation: z.string(),
+  })
+  .refine((values) => values.password === values.confirmation, { path: ["confirmation"], message: "Les mots de passe ne correspondent pas" });
+export type TemporaryPasswordValues = z.infer<typeof temporaryPasswordSchema>;

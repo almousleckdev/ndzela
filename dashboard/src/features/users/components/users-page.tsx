@@ -6,6 +6,7 @@ import { RequirePermission } from "@/features/access/components/require-permissi
 import { UserDetailsDialog } from "@/features/users/components/user-details-dialog";
 import { StaffAccessDialog } from "@/features/users/components/staff-access-dialog";
 import { UserFormDialog } from "@/features/users/components/user-form-dialog";
+import { UserPasswordResetDialog } from "@/features/users/components/user-password-reset-dialog";
 import type { UserAction } from "@/features/users/components/user-actions-menu";
 import { UsersTable } from "@/features/users/components/users-table";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,7 @@ function UsersContent() {
   const [editing, setEditing] = useState<UserSummary | "new" | null>(null);
   const [viewing, setViewing] = useState<UserSummary | null>(null);
   const [staffAccess, setStaffAccess] = useState<UserSummary | null>(null);
+  const [resettingPassword, setResettingPassword] = useState<UserSummary | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
   // Runs an admin action, reports the result and refreshes the list.
@@ -84,6 +86,7 @@ function UsersContent() {
       case "view": return setViewing(user);
       case "edit": return setEditing(user);
       case "staff-access": return setStaffAccess(user);
+      case "reset-password": return setResettingPassword(user);
       case "suspend":
       case "block":
       case "delete":
@@ -143,6 +146,17 @@ function UsersContent() {
 
       {staffAccess && <StaffAccessDialog user={staffAccess} onClose={() => setStaffAccess(null)} onSaved={() => setStaffAccess(null)} />}
       {viewing && <UserDetailsDialog user={viewing} onClose={() => setViewing(null)} />}
+      {resettingPassword && (
+        <UserPasswordResetDialog
+          userName={displayName(resettingPassword)}
+          onClose={() => setResettingPassword(null)}
+          onConfirm={async (password) => {
+            await usersService.resetPassword(resettingPassword.id, password);
+            setResettingPassword(null);
+            addToast({ title: "Succès", description: "Mot de passe provisoire défini.", type: "success" });
+          }}
+        />
+      )}
 
       {editing && roles.data && (
         <UserFormDialog
