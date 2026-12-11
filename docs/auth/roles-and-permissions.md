@@ -14,7 +14,7 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | `accounts` | read, create, update | **Seeded only** |
 | `cash` | operate | **Seeded only** |
 | `reports` | read, export | **Seeded only** |
-| `audit` | read, export | Implemented, V84 (2026-12-11). Default: SUPER_ADMIN only; the super admin can grant either permission to any other role from `/roles`. Recording a `PAGE_VIEWED` entry (`POST /audit/page-views`) needs no permission, only authentication — same as any other audited write; `audit:read` still gates who can see the log. |
+| `audit` | read, export | Implemented, V84 (2026-12-11), V86 (2026-12-11). Default: SUPER_ADMIN and ADMIN; the super admin can grant either permission to any other role from `/roles`. Recording a `PAGE_VIEWED` entry (`POST /audit/page-views`) needs no permission, only authentication — same as any other audited write; `audit:read` still gates who can see the log. |
 | `vehicles` | read, create, update, delete | Implemented (GESTIONNAIRE all four; ADMIN, COMPTABLE, VIEWER read) |
 | `drivers` (purge), `incidents` (declare) | purge, declare | Implemented, V55 (SUPER_ADMIN, ADMIN; assignable to any role). `drivers:purge` erases a driver with their money; `incidents:declare` declares and cancels half days and stops. |
 | `drivers` (credentials), `earnings` | drivers: credentials; earnings: read | Implemented, V58 (2026-11-16, [ADR-0036](../adr/0036-admin-sets-a-temporary-driver-password.md)). `drivers:credentials` (SUPER_ADMIN, ADMIN) changes a driver's email and phone and sets a temporary password; `earnings:read` (SUPER_ADMIN, ADMIN, COMPTABLE) opens the "Total encaissé" page and its export. |

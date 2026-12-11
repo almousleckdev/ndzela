@@ -15,9 +15,10 @@ class PermissionSeedingTest extends AbstractIntegrationTest {
         return roles.findByName(roleName).orElseThrow().getPermissions().stream().map(Permission::getName).collect(Collectors.toSet());
     }
 
+    // V84 narrowed audit access to SUPER_ADMIN only; V86 restored it to ADMIN as well (2026-12-11).
     @Test
-    void adminNoLongerHasAuditPermissions() {
-        assertThat(permissionsOf("ADMIN")).doesNotContain("audit:read", "audit:export");
+    void adminHasAuditPermissions() {
+        assertThat(permissionsOf("ADMIN")).contains("audit:read", "audit:export");
     }
 
     @Test
