@@ -13,11 +13,11 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | `accounts` | read, create, update | **Seeded only** |
 | `cash` | operate | **Seeded only** |
 | `reports` | read, export | **Seeded only** |
-| `audit` | read, export | Implemented (SUPER_ADMIN, ADMIN). Recording a `PAGE_VIEWED` entry (`POST /audit/page-views`) needs no permission, only authentication — same as any other audited write; `audit:read` still gates who can see the log. |
+| `audit` | read, export | Implemented, V84 (2026-12-11). Default: SUPER_ADMIN only; the super admin can grant either permission to any other role from `/roles`. Recording a `PAGE_VIEWED` entry (`POST /audit/page-views`) needs no permission, only authentication — same as any other audited write; `audit:read` still gates who can see the log. |
 | `vehicles` | read, create, update, delete | Implemented (GESTIONNAIRE all four; ADMIN, COMPTABLE, VIEWER read) |
 | `drivers` (purge), `incidents` (declare) | purge, declare | Implemented, V55 (SUPER_ADMIN, ADMIN; assignable to any role). `drivers:purge` erases a driver with their money; `incidents:declare` declares and cancels half days and stops. |
 | `drivers` (credentials), `earnings` | drivers: credentials; earnings: read | Implemented, V58 (2026-11-16, [ADR-0036](../adr/0036-admin-sets-a-temporary-driver-password.md)). `drivers:credentials` (SUPER_ADMIN, ADMIN) changes a driver's email and phone and sets a temporary password; `earnings:read` (SUPER_ADMIN, ADMIN, COMPTABLE) opens the "Total encaissé" page and its export. |
-| `payments`, `arrears` | payments: read, create, reverse, export; arrears: manage | Implemented (read: finance roles and VIEWER; create: GESTIONNAIRE, CAISSIER; reverse and export: ADMIN, export also COMPTABLE; arrears:manage: ADMIN). `payments:export` also gates `GET /payments/accounts/export` (the Progression/Arrears accounts view), separate from the transaction-history export. |
+| `payments`, `arrears` | payments: read, create, reverse, export; arrears: read, manage | Implemented (read: finance roles and VIEWER; create: GESTIONNAIRE, CAISSIER; reverse and export: ADMIN, export also COMPTABLE; arrears:manage: ADMIN). `payments:export` also gates `GET /payments/accounts/export` (the Progression/Arrears accounts view), separate from the transaction-history export. `arrears:read`, added V84 (2026-12-11), is a separate, independently grantable permission from `payments:read` — seeded to every role that already held `payments:read` — and unlocks only the arrears-flavored filters (`LATE`, `AWAITING`, `YELLOW`, `DARK_YELLOW`, `RED`) on `GET /payments/accounts`, enforced in `PaymentController.accounts` since the two pages share one endpoint. |
 | `charging` | read, create, reverse, export, manage | Implemented (read: finance roles and VIEWER; create: GESTIONNAIRE, CAISSIER; reverse: ADMIN; export: ADMIN, COMPTABLE; manage stations: GESTIONNAIRE, ADMIN) |
 | `contracts` | read, print, update | Implemented (GESTIONNAIRE, ADMIN, COMPTABLE: read and print; VIEWER: read; GESTIONNAIRE and ADMIN also update) |
 | `drivers` | read, create, update, suspend, block, export, delete, unlock | Implemented (GESTIONNAIRE: read, create, update, delete; ADMIN: read, suspend, block, unlock; COMPTABLE, VIEWER read). `unlock` clears a login-attempt lockout only, never the `DriverStatus` set by suspend/block. |
@@ -29,6 +29,7 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | `training_centers` | manage | Implemented (GESTIONNAIRE) |
 | `vehicles` (carry_over_days) | carry_over_days | Implemented, V82 (2026-12-10, [ADR-0055](../adr/0055-carrying-a-used-vehicles-days-to-its-next-driver.md)). `vehicles:carry_over_days` (SUPER_ADMIN, ADMIN; assignable to any role) lets staff shorten a new driver's Gabon car contract by the vehicle's already-elapsed billable days from its previous driver, on `POST /contracts/preview`, `POST /drivers` and `POST /drivers/{id}/vehicle`. |
 | `countries` | read | Implemented (granted to every role by migration V7; lists countries for the super admin's selector) |
+| `dashboard` | read | Implemented, V84 (2026-12-11). Granted to every seeded role by default; gates `/` (the home page). |
 
 `users`/`roles` are the **administrative resources** subject to anti-escalation in `AccessPolicy`.
 
@@ -37,11 +38,11 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | Role | Intent | Permissions |
 | --- | --- | --- |
 | `SUPER_ADMIN` | Seeded as global, all permissions, protected (cannot be edited or deleted) | all |
-| `ADMIN` | Manages people, not money | users: read, create, update, deactivate, lock, delete, export; roles: read; drivers: suspend, block, unlock; audit: read, export; payments: read, reverse, export |
-| `GESTIONNAIRE` | Manager of money movement | transactions: read, create, approve, cancel; accounts: read, create, update; reports: read, export; users: read |
-| `COMPTABLE` | Accountant, cannot move money | transactions: read; accounts: read, update; reports: read, export |
-| `CAISSIER` | Cashier | transactions: read, create; cash: operate |
-| `VIEWER` | Read-only | users, roles, transactions, accounts, reports: read |
+| `ADMIN` | Manages people, not money | users: read, create, update, deactivate, lock, delete, export; roles: read; drivers: suspend, block, unlock; payments: read, reverse, export; arrears: read; dashboard: read |
+| `GESTIONNAIRE` | Manager of money movement | transactions: read, create, approve, cancel; accounts: read, create, update; reports: read, export; users: read; dashboard: read |
+| `COMPTABLE` | Accountant, cannot move money | transactions: read; accounts: read, update; reports: read, export; dashboard: read |
+| `CAISSIER` | Cashier | transactions: read, create; cash: operate; dashboard: read |
+| `VIEWER` | Read-only | users, roles, transactions, accounts, reports: read; dashboard: read |
 
 Role names are `UPPER_SNAKE_CASE` (`^[A-Z][A-Z0-9_]{2,49}$`, same rule on backend and frontend). Custom roles can be created by holders of `roles:create`.
 
@@ -62,7 +63,6 @@ Being global, or scoped to several countries, is independent of role ([ADR-0023]
 | --- | --- |
 | `contracts` | read, create, update, terminate, print |
 | `payments` | read, record (manual), reverse |
-| `arrears` | read, manage |
 | `countries` | create, update (super admin, when a second country is onboarded; `read` already exists) |
 
 Decided assignments: **GESTIONNAIRE** creates, edits and deletes drivers, vehicles and contracts and manages the training-centre list; **ADMIN** suspends and reactivates drivers and lifts arrears suspensions. Driver-facing capabilities are **not** staff permissions ([ADR-0008](../adr/0008-driver-accounts-separate-from-staff.md)). The product owner must confirm the role matrix per module before implementation.
