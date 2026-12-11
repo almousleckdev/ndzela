@@ -68,7 +68,7 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
           ))}
         </dl>
         <FormField label="Date de début" type="date" min={new Date().toISOString().slice(0, 10)} value={startDate ?? existing.startDate} onChange={(event) => onStartDateChange?.(event.target.value)}
-          hint={`Début actuel : ${day(existing.startDate)}. Modifiable seulement tant qu'aucun paiement, abandon de loyer ou incident n'est enregistré ; la date de fin suit (1 248 jours ouvrés).`} />
+          hint={`Début actuel : ${day(existing.startDate)}. Modifiable seulement tant qu'aucun paiement, abandon de loyer ou incident n'est enregistré ; la date de fin suit (${existing.billableDays.toLocaleString("fr-FR")} jours ouvrés).`} />
         <Checkbox label="Mettre à jour le contrat avec ces informations" description="Les informations du chauffeur et du véhicule imprimées dans le contrat sont remplacées par les valeurs actuelles. Le numéro, les dates et le loyer ne changent pas."
           checked={Boolean(updateExisting)} onChange={(event) => onToggleUpdate?.(event.target.checked)} />
         {updateExisting && mode === "editable" && (
