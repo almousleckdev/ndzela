@@ -68,4 +68,32 @@ class UserCredentialsTest extends AbstractDriverTest {
         mvc.perform(post("/api/v1/auth/verify-otp").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"challengeToken\":\"" + challengeToken + "\",\"otp\":\"" + otp + "\"}")).andExpect(status().isOk());
     }
+
+    @Test
+    void aLockedAccountCannotUseAStalePasswordChangeChallengeToKeepGoing() throws Exception {
+        String email = "locked-mid-change@ndzela.test";
+        var ga = country("GA");
+        var user = users.save(com.ndzela.admin.user.domain.User.builder().email(email)
+                .password(encoder.encode("Original1234!")).status(com.ndzela.admin.user.domain.UserStatus.ACTIVE)
+                .mfaEnabled(false).country(ga).countries(java.util.Set.of(ga))
+                .roles(java.util.Set.of(roles.findByName("ADMIN").orElseThrow())).build());
+
+        send(post("/api/v1/users/" + user.getId() + "/password-reset").contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Tempo1234\"}"), root)
+                .andExpect(status().isNoContent());
+
+        String loginBody = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"Tempo1234\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String challengeToken = com.jayway.jsonpath.JsonPath.read(loginBody, "$.challengeToken");
+
+        // The account gets locked after the challenge token was issued but before it's consumed.
+        user = users.findById(user.getId()).orElseThrow();
+        user.setStatus(com.ndzela.admin.user.domain.UserStatus.LOCKED);
+        users.save(user);
+
+        mvc.perform(post("/api/v1/auth/password-change").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"challengeToken\":\"" + challengeToken + "\",\"newPassword\":\"BrandNew1234!\"}")).andExpect(status().isLocked());
+
+        assertTrue(encoder.matches("Tempo1234", users.findById(user.getId()).orElseThrow().getPassword()));
+    }
 }

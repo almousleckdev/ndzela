@@ -153,6 +153,7 @@ public class AuthService {
     public LoginStepResponse completePasswordChange(String challengeToken, String newPassword) {
         LoginChallenge challenge = challenges.require(challengeToken, LoginStage.PASSWORD_VERIFIED);
         User user = loadForChallenge(challenge);
+        loginAttempts.assertCanAuthenticate(user);
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(false);
         userRepository.save(user);
