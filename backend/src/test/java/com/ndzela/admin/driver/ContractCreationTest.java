@@ -60,6 +60,16 @@ class ContractCreationTest extends AbstractContractTest {
     }
 
     @Test
+    void staffCanSetARentDifferentFromTheVehiclesOwn() throws Exception {
+        String vehicle = newVehicle(manager);
+        String driver = id(createDriver(manager, DriverJson.create(vehicle, center).contract("dailyRent", 15000)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.contract.dailyRent").value(15000)));
+
+        send(get("/api/v1/contracts?driverId=" + driver), viewer).andExpect(status().isOk()).andExpect(jsonPath("$[0].dailyRent").value(15000));
+        send(get("/api/v1/vehicles/" + vehicle), viewer).andExpect(jsonPath("$.dailyRent").value(23000));
+    }
+
+    @Test
     void numbersAreSequentialPerCountry() throws Exception {
         createDriver(manager, DriverJson.create(newVehicle(manager), center)).andExpect(status().isCreated()).andExpect(jsonPath("$.contract.contractNumber").value("NDZ-00000001"));
         createDriver(manager, DriverJson.create(newVehicle(manager), center)).andExpect(status().isCreated()).andExpect(jsonPath("$.contract.contractNumber").value("NDZ-00000002"));
@@ -130,6 +140,16 @@ class ContractCreationTest extends AbstractContractTest {
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0}", viewer).andExpect(status().isForbidden());
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0}", root).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("COUNTRY_REQUIRED"));
         assertEquals(0, rows("select count(*) from contracts"));
+    }
+
+    @Test
+    void theTermsArePreviewedWithAnOverriddenDailyRent() throws Exception {
+        boolean halfDay = !OffsetDateTime.now(ZoneId.of("Africa/Libreville")).toLocalTime().isBefore(LocalTime.NOON);
+        long totalPrice = halfDay ? 15000L * 1247 + 7500 : 15000L * 1248;
+
+        String vehicle = newVehicle(manager);
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0,\"dailyRent\":15000}", manager).andExpect(status().isOk())
+                .andExpect(jsonPath("$.dailyRent").value(15000)).andExpect(jsonPath("$.totalPrice").value(totalPrice));
     }
 
     @Test

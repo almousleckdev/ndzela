@@ -14,6 +14,7 @@ import com.ndzela.admin.payment.api.dto.AccountDetail;
 import com.ndzela.admin.payment.api.dto.PayableDayView;
 import com.ndzela.admin.payment.api.dto.AccountRow;
 import com.ndzela.admin.payment.api.dto.ContractProgress;
+import com.ndzela.admin.payment.api.dto.ContractPaymentSummary;
 import com.ndzela.admin.payment.api.dto.EntryResponse;
 import com.ndzela.admin.payment.api.dto.PaymentSummary;
 import com.ndzela.admin.payment.application.model.AccountDay;
@@ -114,6 +115,14 @@ public class AccountQueryService {
                 state.overdueAmount(), state.credit(), overdueSince, state.paidOnTime(), state.paidLate(), state.unpaid(), days, entries,
                 PaymentWeek.closesAt(now, zone), PaymentWeek.settled(state), ContractProgressCalculator.of(contract, state, LocalDate.ofInstant(now, zone)),
                 ChosenDays.of(state).stream().map(p -> new PayableDayView(p.day(), p.due().atZone(zone).toOffsetDateTime(), p.rent(), p.penalty(), p.total(), p.due().isBefore(now), allowed.contains(p.day()))).toList());
+    }
+
+    // What was actually paid on one contract, active or already ended (for a vehicle's contract history).
+    @Transactional(readOnly = true)
+    public ContractPaymentSummary contractSummary(UUID contractId) {
+        ContractResponse contract = contractService.get(contractId);
+        AccountState state = accounts.state(contract.countryId(), contract, Instant.now());
+        return new ContractPaymentSummary(contract.id(), state.paidOnTime() + state.paidLate(), state.unpaid(), whole(state.paidAmount()));
     }
 
     // The rent days of the last `weeks` weeks (the current one included), oldest first; empty without an active contract.

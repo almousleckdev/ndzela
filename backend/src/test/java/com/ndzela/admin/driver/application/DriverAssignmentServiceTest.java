@@ -87,7 +87,7 @@ class DriverAssignmentServiceTest {
         when(usage.usedDaysOf(vehicleId)).thenReturn(200);
 
         TenantHolder.callAs(TenantContext.country(countryId), () -> {
-            service.assign(driver(), vehicleId, new BigDecimal("250000"), true);
+            service.assign(driver(), vehicleId, new BigDecimal("250000"), true, null);
             return null;
         });
 
@@ -97,7 +97,7 @@ class DriverAssignmentServiceTest {
     @Test
     void assignWithoutCarryOverAlwaysOpensAFreshTwelveHundredAndFortyEightDayContract() {
         TenantHolder.callAs(TenantContext.country(countryId), () -> {
-            service.assign(driver(), vehicleId, new BigDecimal("250000"), false);
+            service.assign(driver(), vehicleId, new BigDecimal("250000"), false, null);
             return null;
         });
 

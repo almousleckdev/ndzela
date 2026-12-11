@@ -5,6 +5,7 @@ import com.ndzela.admin.contract.api.dto.ContractResponse;
 import com.ndzela.admin.contract.api.dto.ContractTerms;
 import com.ndzela.admin.contract.application.ContractPdfService;
 import com.ndzela.admin.contract.application.ContractService;
+import com.ndzela.admin.common.exception.InvalidParameterException;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,13 @@ public class ContractController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('contracts:read')")
-    public List<ContractResponse> ofDriver(@RequestParam UUID driverId) {
+    public List<ContractResponse> list(@RequestParam(required = false) UUID driverId, @RequestParam(required = false) UUID vehicleId) {
+        if (vehicleId != null) {
+            return contracts.ofVehicle(vehicleId);
+        }
+        if (driverId == null) {
+            throw new InvalidParameterException("driverId");
+        }
         return contracts.ofDriver(driverId);
     }
 
@@ -47,6 +54,6 @@ public class ContractController {
     @PostMapping("/preview")
     @PreAuthorize("hasAuthority('drivers:create') and (#request.usedDays() == 0 or hasAuthority('vehicles:carry_over_days'))")
     public ContractTerms preview(@Valid @RequestBody ContractPreviewRequest request) {
-        return contracts.preview(request.vehicleId(), request.deposit(), request.usedDays());
+        return contracts.preview(request.vehicleId(), request.deposit(), request.usedDays(), request.dailyRent());
     }
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { nationalNumberSchema } from "@/lib/phone";
-import { depositSchema } from "@/features/contracts/schemas";
+import { contractDailyRentSchema, depositSchema } from "@/features/contracts/schemas";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const text = (max = 100) => z.string().trim().min(1, "Champ obligatoire").max(max, `${max} caractères maximum`);
@@ -49,7 +49,7 @@ export const driverSchema = z.object({
     certificateNumber: z.string().trim().max(50, "50 caractères maximum"),
   }),
   vehicleId: z.string(),
-  contract: z.object({ deposit: depositSchema, carryOverUsedDays: z.boolean() }),
+  contract: z.object({ deposit: depositSchema, carryOverUsedDays: z.boolean(), dailyRent: contractDailyRentSchema }),
 });
 
 export type DriverFormValues = z.infer<typeof driverSchema>;

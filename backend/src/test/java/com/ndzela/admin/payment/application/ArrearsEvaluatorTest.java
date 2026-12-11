@@ -63,7 +63,7 @@ class ArrearsEvaluatorTest {
     }
 
     private static ContractResponse motoContract(ContractStatus status, LocalDate streakStartedAt) {
-        return new ContractResponse(CONTRACT_ID, "SKY-00000001", status, DRIVER_ID, null, LocalDate.of(2026, 1, 1), null, 0, true,
+        return new ContractResponse(CONTRACT_ID, "SKY-00000001", status, UUID.randomUUID(), DRIVER_ID, null, LocalDate.of(2026, 1, 1), null, 0, true,
                 new BigDecimal("3950"), new BigDecimal("23700"), null, 0, null, null, null, null, "ML-MOTO-1", streakStartedAt);
     }
 

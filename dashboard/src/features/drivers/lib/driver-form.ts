@@ -37,7 +37,7 @@ export const EMPTY_DRIVER: DriverFormValues = {
   },
   training: { trainingCenterId: "", trainingDate: "", certificateNumber: "" },
   vehicleId: "",
-  contract: { deposit: DEFAULT_DEPOSIT, carryOverUsedDays: false },
+  contract: { deposit: DEFAULT_DEPOSIT, carryOverUsedDays: false, dailyRent: "" },
 };
 
 // The form values (phones split into code and number) for editing an existing driver.
@@ -55,7 +55,7 @@ export function valuesFromDriver(driver: Driver, knownCodes: string[]): { values
         certificateNumber: driver.training.certificateNumber ?? "",
       },
       vehicleId: "",
-      contract: { deposit: driver.contract ? String(driver.contract.deposit) : DEFAULT_DEPOSIT, carryOverUsedDays: false },
+      contract: { deposit: driver.contract ? String(driver.contract.deposit) : DEFAULT_DEPOSIT, carryOverUsedDays: false, dailyRent: "" },
     },
     codes: { primary: primary.code ?? undefined, secondary: secondary.code ?? undefined, emergency: emergency.code ?? undefined },
   };
@@ -72,6 +72,16 @@ export function toRequestBody(values: DriverFormValues, codes: PhoneCodes, extra
     },
     emergency: { ...values.emergency, phone: joinPhone(codes.emergency, values.emergency.phone) },
     training: { ...values.training, trainingCenterId: values.training.trainingCenterId || null, certificateNumber: values.training.certificateNumber.trim() || null },
-    ...(extra ? { vehicleId: extra.vehicleId, contract: { deposit: Number(values.contract.deposit), carryOverUsedDays: values.contract.carryOverUsedDays }, password: extra.password } : {}),
+    ...(extra
+      ? {
+          vehicleId: extra.vehicleId,
+          contract: {
+            deposit: Number(values.contract.deposit),
+            carryOverUsedDays: values.contract.carryOverUsedDays,
+            dailyRent: values.contract.dailyRent.trim() === "" ? null : Number(values.contract.dailyRent),
+          },
+          password: extra.password,
+        }
+      : {}),
   };
 }

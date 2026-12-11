@@ -24,7 +24,7 @@ class ContractProgressCalculatorTest {
     }
 
     private static ContractResponse contract(boolean startDayBillable) {
-        return new ContractResponse(UUID.randomUUID(), "NDZ-1", ContractStatus.ACTIVE, UUID.randomUUID(), UUID.randomUUID(), START, LocalDate.of(2030, 10, 10), 1248,
+        return new ContractResponse(UUID.randomUUID(), "NDZ-1", ContractStatus.ACTIVE, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), START, LocalDate.of(2030, 10, 10), 1248,
                 startDayBillable, new BigDecimal("23000"), new BigDecimal("500000"), new BigDecimal("28704000"), 0, null, null, null, null, "GA-1", START);
     }
 

@@ -157,7 +157,7 @@ public class DriverController {
     @PostMapping("/{id}/vehicle")
     @PreAuthorize("hasAuthority('drivers:update') and (!#request.carryOverUsedDays() or hasAuthority('vehicles:carry_over_days'))")
     public DriverResponse assignVehicle(@PathVariable UUID id, @Valid @RequestBody AssignVehicleRequest request) {
-        return drivers.assignVehicle(id, request.vehicleId(), request.deposit(), request.carryOverUsedDays());
+        return drivers.assignVehicle(id, request.vehicleId(), request.deposit(), request.carryOverUsedDays(), request.dailyRent());
     }
 
     @PutMapping("/{id}/vehicle")

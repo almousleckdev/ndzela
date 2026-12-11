@@ -15,6 +15,7 @@ public final class DriverJson {
     private final Map<String, Object> personal = new LinkedHashMap<>();
     private final Map<String, Object> emergency = new LinkedHashMap<>();
     private final Map<String, Object> training = new LinkedHashMap<>();
+    private final Map<String, Object> contract = new LinkedHashMap<>();
     private final Map<String, Object> root = new LinkedHashMap<>();
 
     private DriverJson(String vehicleId, String trainingCenterId) {
@@ -50,7 +51,9 @@ public final class DriverJson {
         root.put("emergency", emergency);
         root.put("training", training);
         root.put("vehicleId", vehicleId);
-        root.put("contract", new LinkedHashMap<>(Map.of("deposit", 250000, "carryOverUsedDays", false)));
+        contract.put("deposit", 250000);
+        contract.put("carryOverUsedDays", false);
+        root.put("contract", contract);
         root.put("password", "Secret123");
     }
 
@@ -70,6 +73,11 @@ public final class DriverJson {
 
     public DriverJson training(String field, Object value) {
         training.put(field, value);
+        return this;
+    }
+
+    public DriverJson contract(String field, Object value) {
+        contract.put(field, value);
         return this;
     }
 

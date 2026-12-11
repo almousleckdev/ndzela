@@ -137,6 +137,14 @@ export interface AccountDetail {
   payableDays: PayableDay[];
 }
 
+// What was actually paid on one contract, active or already ended (a vehicle's contract history).
+export interface ContractPaymentSummary {
+  contractId: string;
+  paidDays: number;
+  unpaidDays: number;
+  paidAmount: number;
+}
+
 export interface PaymentResult {
   entry: LedgerEntry;
   level: ArrearsLevel;

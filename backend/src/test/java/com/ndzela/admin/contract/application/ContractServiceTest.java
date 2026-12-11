@@ -124,7 +124,7 @@ class ContractServiceTest {
         when(vehicleService.get(vehicleId)).thenReturn(vehicle(VehicleType.CAR));
 
         ContractTerms terms = TenantHolder.callAs(TenantContext.country(countryId),
-                () -> service.preview(vehicleId, new BigDecimal("250000"), 200, morning));
+                () -> service.preview(vehicleId, new BigDecimal("250000"), 200, null, morning));
 
         assertEquals(1048, terms.billableDays());
     }

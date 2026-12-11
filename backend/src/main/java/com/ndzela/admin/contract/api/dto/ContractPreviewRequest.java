@@ -10,5 +10,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 // `usedDays`: a previously-used vehicle's already-elapsed billable days, to carry over onto the
-// previewed contract (0, the default when absent, is the standard fresh contract).
-public record ContractPreviewRequest(@NotNull UUID vehicleId, @NotNull @DecimalMin("1") @Digits(integer = 14, fraction = 0) BigDecimal deposit, @Min(0) @Max(1248) int usedDays) {}
+// previewed contract (0, the default when absent, is the standard fresh contract). `dailyRent`:
+// optional override of the vehicle's own rent, null to preview with the vehicle's rate.
+public record ContractPreviewRequest(@NotNull UUID vehicleId, @NotNull @DecimalMin("1") @Digits(integer = 14, fraction = 0) BigDecimal deposit, @Min(0) @Max(1248) int usedDays,
+                                      @DecimalMin("1") @Digits(integer = 14, fraction = 0) BigDecimal dailyRent) {}

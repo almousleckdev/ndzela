@@ -12,6 +12,7 @@ import java.util.UUID;
 public record ContractResponse(
         UUID id, String contractNumber,
         ContractStatus status,
+        UUID countryId,
         UUID driverId,
         UUID vehicleId,
         LocalDate startDate,
@@ -29,7 +30,7 @@ public record ContractResponse(
         String templateVersion,
         LocalDate ownershipStreakStartedAt) {
     public static ContractResponse from(Contract c) {
-        return new ContractResponse(c.getId(), c.getContractNumber(), c.getStatus(), c.getDriverId(), c.getVehicleId(), c.getStartDate(), c.getEndDate(), c.getBillableDays(),
+        return new ContractResponse(c.getId(), c.getContractNumber(), c.getStatus(), c.getCountryId(), c.getDriverId(), c.getVehicleId(), c.getStartDate(), c.getEndDate(), c.getBillableDays(),
                 c.isStartDayBillable(), whole(c.getDailyRent()), whole(c.getDeposit()), whole(c.getTotalPrice()), c.getRevision(), c.getUpdatedAt(), c.getCreatedAt(), c.getEndedAt(),
                 c.getEndReason(), c.getTemplateVersion(), c.getOwnershipStreakStartedAt());
     }

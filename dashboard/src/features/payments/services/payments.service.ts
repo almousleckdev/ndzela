@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api/api-client";
 import type { ExportFormat } from "@/components/export-menu";
 import type { Page } from "@/lib/api/page";
 import { queryString } from "@/lib/api/query";
-import type { AccountDetail, CancelledDay, RescheduledDay, RescheduledDayCount, PatternCase, SuspensionCase, AccountFilter, AccountRow, HistoryQuery, IncidentInput, IncidentRow, LedgerEntry, PaymentMethod, PaymentResult, PaymentSummary, TransactionQuery, TransactionRow } from "@/features/payments/types";
+import type { AccountDetail, CancelledDay, ContractPaymentSummary, RescheduledDay, RescheduledDayCount, PatternCase, SuspensionCase, AccountFilter, AccountRow, HistoryQuery, IncidentInput, IncidentRow, LedgerEntry, PaymentMethod, PaymentResult, PaymentSummary, TransactionQuery, TransactionRow } from "@/features/payments/types";
 
 const historyParams = ({ driverId, type, method, q, from, to }: HistoryQuery) => ({ driverId, type: type === "ALL" ? undefined : type, method: method === "ALL" ? undefined : method, q: q?.trim(), from, to });
 
@@ -46,6 +46,8 @@ export const paymentsService = {
   rescheduleDays: (driverId: string, days: string[], reason: string) => apiClient<RescheduledDay[]>(`/payments/accounts/${driverId}/rescheduled-days`, { method: "POST", body: { days, reason } }),
   undoReschedule: (driverId: string, id: string) => apiClient<RescheduledDay[]>(`/payments/accounts/${driverId}/rescheduled-days/${id}`, { method: "DELETE" }),
   account: (driverId: string) => apiClient<AccountDetail>(`/payments/accounts/${driverId}`),
+
+  contractSummary: (contractId: string) => apiClient<ContractPaymentSummary>(`/payments/contracts/${contractId}/summary`),
 
   history: (query: HistoryQuery, page: number, size: number, sort?: string) => apiClient<Page<LedgerEntry>>(`/payments/history?${queryString({ ...historyParams(query), sort, page, size })}`),
 

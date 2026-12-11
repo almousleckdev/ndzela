@@ -79,19 +79,24 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
     );
   }
 
+  const dailyRentValue = watch("contract.dailyRent");
+
   return (
     <div className="space-y-6">
       {mode === "editable" && (
-        <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Dépôt de garantie versé par le chauffeur. Le loyer journalier est celui du véhicule et ne peut pas être modifié."
+        <FormField label="Caution (FCFA) *" inputMode="numeric" hint="Dépôt de garantie versé par le chauffeur."
           error={formState.errors.contract?.deposit?.message} {...register("contract.deposit")} />
       )}
       {mode === "fixed" && (
         <FormField label="Caution (FCFA)" inputMode="numeric" disabled value={MALI_MOTO_DEPOSIT} hint="Caution fixée par le contrat moto, non modifiable." />
       )}
+      <FormField label="Loyer journalier (FCFA)" inputMode="numeric" placeholder={vehicle ? formatFcfa(vehicle.dailyRent) : "Loyer du véhicule"}
+        hint="Laissez vide pour reprendre le loyer actuel du véhicule. Il varie selon le pays et peut changer d'un contrat à l'autre sans modifier le véhicule."
+        error={formState.errors.contract?.dailyRent?.message} {...register("contract.dailyRent")} />
       <VehicleUsageField vehicleId={watch("vehicleId")} onCarryOverChange={(checked, days) => { setValue("contract.carryOverUsedDays", checked); setUsedDays(days); }} />
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Récapitulatif financier</h3>
-        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={carryOver ? usedDays : 0} />
+        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={carryOver ? usedDays : 0} dailyRent={dailyRentValue.trim() === "" ? null : Number(dailyRentValue)} />
       </div>
       <p className="text-xs text-slate-500">Après la création du compte, le contrat en français s&apos;affiche pour impression.</p>
     </div>

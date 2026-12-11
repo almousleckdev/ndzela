@@ -16,6 +16,8 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
 
     List<Contract> findAllByDriverIdOrderByCreatedAtDescIdDesc(UUID driverId);
 
+    List<Contract> findAllByVehicleIdOrderByCreatedAtDescIdDesc(UUID vehicleId);
+
     org.springframework.data.domain.Page<Contract> findAllByStatus(ContractStatus status, org.springframework.data.domain.Pageable pageable);
 
     List<Contract> findAllByDriverIdInAndStatus(Collection<UUID> driverIds, ContractStatus status);

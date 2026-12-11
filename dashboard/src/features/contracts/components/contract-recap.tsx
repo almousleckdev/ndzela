@@ -10,11 +10,13 @@ import { contractsService } from "@/features/contracts/services/contracts.servic
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-// The contract's financial terms for this car and deposit, computed by the server (rent from the car
-export function ContractRecap({ vehicleId, deposit, usedDays = 0 }: { vehicleId: string; deposit: string; usedDays?: number }) {
-  const debounced = useDebounced(deposit);
-  const valid = Boolean(vehicleId) && depositSchema.safeParse(debounced).success;
-  const terms = useAsync(() => (valid ? contractsService.preview(vehicleId, Number(debounced), usedDays) : Promise.resolve(null)), [valid, vehicleId, debounced, usedDays]);
+// The contract's financial terms for this car and deposit, computed by the server (rent from the car,
+// unless dailyRent overrides it).
+export function ContractRecap({ vehicleId, deposit, usedDays = 0, dailyRent = null }: { vehicleId: string; deposit: string; usedDays?: number; dailyRent?: number | null }) {
+  const debouncedDeposit = useDebounced(deposit);
+  const debouncedRent = useDebounced(dailyRent);
+  const valid = Boolean(vehicleId) && depositSchema.safeParse(debouncedDeposit).success;
+  const terms = useAsync(() => (valid ? contractsService.preview(vehicleId, Number(debouncedDeposit), usedDays, debouncedRent) : Promise.resolve(null)), [valid, vehicleId, debouncedDeposit, usedDays, debouncedRent]);
 
   if (!vehicleId) return <p className="text-sm text-slate-500">Choisissez d&apos;abord un véhicule à l&apos;étape précédente.</p>;
   if (!valid) return <p className="text-sm text-slate-500">Saisissez la caution pour voir le récapitulatif.</p>;

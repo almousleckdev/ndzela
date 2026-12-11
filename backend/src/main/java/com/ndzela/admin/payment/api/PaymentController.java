@@ -5,6 +5,7 @@ import com.ndzela.admin.common.web.dto.PageResponse;
 import com.ndzela.admin.common.web.dto.ReasonRequest;
 import com.ndzela.admin.payment.api.dto.AccountDetail;
 import com.ndzela.admin.payment.api.dto.AccountRow;
+import com.ndzela.admin.payment.api.dto.ContractPaymentSummary;
 import com.ndzela.admin.payment.api.dto.EntryResponse;
 import com.ndzela.admin.payment.api.dto.PaymentResult;
 import com.ndzela.admin.payment.api.dto.RecordPaymentRequest;
@@ -79,6 +80,12 @@ public class PaymentController {
     @PreAuthorize("hasAuthority('payments:read')")
     public AccountDetail account(@PathVariable UUID driverId) {
         return accountQueries.account(driverId);
+    }
+
+    @GetMapping("/api/v1/payments/contracts/{contractId}/summary")
+    @PreAuthorize("hasAuthority('payments:read')")
+    public ContractPaymentSummary contractSummary(@PathVariable UUID contractId) {
+        return accountQueries.contractSummary(contractId);
     }
 
     @GetMapping("/api/v1/payments/accounts/export")

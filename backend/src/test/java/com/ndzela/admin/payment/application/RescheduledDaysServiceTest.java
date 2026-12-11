@@ -38,7 +38,7 @@ class RescheduledDaysServiceTest {
         UUID driverId = UUID.randomUUID();
         UUID countryId = UUID.randomUUID();
         when(driverArrears.lock(driverId)).thenReturn(new DriverRef(driverId, countryId, "A", "B", null, null, null, null, null, null, 0, 0, 0, null));
-        ContractResponse openEnded = new ContractResponse(UUID.randomUUID(), "SKY-00000001", ContractStatus.ACTIVE, driverId, UUID.randomUUID(),
+        ContractResponse openEnded = new ContractResponse(UUID.randomUUID(), "SKY-00000001", ContractStatus.ACTIVE, countryId, driverId, UUID.randomUUID(),
                 java.time.LocalDate.now(), null, 0, true, java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO, null, 0, null, null, null, null, "ML-CAR-1", java.time.LocalDate.now());
         when(contractService.activeOf(List.of(driverId))).thenReturn(Map.of(driverId, openEnded));
 

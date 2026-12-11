@@ -35,8 +35,11 @@ public class DriverAssignmentService {
     private final DriverPauseService pauses;
     private final VehicleUsageService usage;
 
+    // dailyRentOverride: null keeps the vehicle's own rent; set it to charge this new contract a
+    // different one. Has no effect when the driver already has a contract waiting without a car
+    // (it keeps its own rent, like any other vehicle change on an existing contract).
     @Transactional
-    public void assign(Driver driver, UUID vehicleId, BigDecimal deposit, boolean carryOverUsedDays) {
+    public void assign(Driver driver, UUID vehicleId, BigDecimal deposit, boolean carryOverUsedDays, BigDecimal dailyRentOverride) {
         TenantHolder.requireCountry();
         if (assignments.findByDriverIdAndEndedAtIsNull(driver.getId()).isPresent()) {
             throw new BusinessRuleViolationException("DRIVER_HAS_VEHICLE", "This driver already has a vehicle.");
@@ -50,7 +53,8 @@ public class DriverAssignmentService {
             pauses.closeIfOpen(driver, PauseCause.NO_CAR);
         } else {
             int usedDays = carryOverUsedDays ? usage.usedDaysOf(vehicleId) : 0;
-            contractService.open(new ContractSeed(driver.getCountryId(), driver.getId(), vehicleId, vehicle.dailyRent(), deposit, DriverContractSnapshots.of(driver, vehicle), usedDays));
+            BigDecimal dailyRent = dailyRentOverride != null ? dailyRentOverride : vehicle.dailyRent();
+            contractService.open(new ContractSeed(driver.getCountryId(), driver.getId(), vehicleId, dailyRent, deposit, DriverContractSnapshots.of(driver, vehicle), usedDays));
         }
         audit.record("DRIVER_VEHICLE_ASSIGNED", "DRIVER", driver.getId().toString(), label(driver), driver.getCountryId(),
                 vehicle.fleetNumber() + " " + vehicle.plate());

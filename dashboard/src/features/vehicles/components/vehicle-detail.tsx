@@ -21,6 +21,7 @@ import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { DetailRows } from "@/features/vehicles/components/detail-rows";
 import { VehicleRentalCard, VehicleDriverCard } from "@/features/vehicles/components/vehicle-rental-cards";
 import { VehicleGallery } from "@/features/vehicles/components/vehicle-gallery";
+import { VehicleHistoryCard } from "@/features/vehicles/components/vehicle-history-card";
 import { STATUS_ACTIONS, STATUS_LABELS, STATUS_VARIANTS } from "@/features/vehicles/lib/vehicle-status";
 import { VEHICLE_TYPE_LABELS } from "@/features/vehicles/lib/vehicle-type";
 import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
@@ -91,6 +92,8 @@ function VehicleDetailContent({ id }: { id: string }) {
         ) : driver.isLoading && !driver.data ? <Skeleton className="h-64 w-full" /> : <VehicleDriverCard driver={driver.data} />}
         {can(PERMISSIONS.DRIVERS_READ) && !(driver.isLoading && !driver.data) && <VehicleRentalCard driver={driver.data} rent={v.dailyRent} />}
       </div>
+
+      {can(PERMISSIONS.CONTRACTS_READ) && <VehicleHistoryCard vehicleId={id} />}
 
       <VehicleGallery vehicleId={id} />
 

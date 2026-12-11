@@ -49,19 +49,21 @@ public class ContractService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays) {
-        return preview(vehicleId, deposit, usedDays, Instant.now());
+    public ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride) {
+        return preview(vehicleId, deposit, usedDays, dailyRentOverride, Instant.now());
     }
 
     // Testable overload: the noon cutoff (ADR-0052) is decided from `now`, never read from the clock directly.
-    ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, Instant now) {
+    // dailyRentOverride: null previews with the vehicle's own rent.
+    ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride, Instant now) {
         UUID countryId = TenantHolder.requireCountry();
         Country country = country(countryId);
         requireTemplate(country);
         ZoneId zone = ZoneId.of(country.getTimezone());
         var vehicle = vehicleService.get(vehicleId);
         ContractKind kind = ContractKinds.resolve(country.getCode(), vehicle.vehicleType());
-        return termsOf(kind, today(now, zone), vehicle.dailyRent(), deposit, afterNoon(now, zone), usedDays);
+        BigDecimal dailyRent = dailyRentOverride != null ? dailyRentOverride : vehicle.dailyRent();
+        return termsOf(kind, today(now, zone), dailyRent, deposit, afterNoon(now, zone), usedDays);
     }
 
     // The financial shape of the contract: Gabon's staff-entered fixed-term deposit, or Mali's open-ended,
@@ -233,6 +235,11 @@ public class ContractService {
     @Transactional(readOnly = true)
     public List<ContractResponse> ofDriver(UUID driverId) {
         return contracts.findAllByDriverIdOrderByCreatedAtDescIdDesc(driverId).stream().map(ContractResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContractResponse> ofVehicle(UUID vehicleId) {
+        return contracts.findAllByVehicleIdOrderByCreatedAtDescIdDesc(vehicleId).stream().map(ContractResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

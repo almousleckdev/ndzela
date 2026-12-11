@@ -21,7 +21,13 @@ describe("toRequestBody", () => {
   it("adds the vehicle, the deposit as a number and the password only when creating", () => {
     expect(toRequestBody(validDriverValues, codes)).not.toHaveProperty("password");
     const created = toRequestBody(validDriverValues, codes, { vehicleId: "vehicle-1", password: "Str0ng!Pass" });
-    expect(created).toMatchObject({ vehicleId: "vehicle-1", password: "Str0ng!Pass", contract: { deposit: 500000 } });
+    expect(created).toMatchObject({ vehicleId: "vehicle-1", password: "Str0ng!Pass", contract: { deposit: 500000, dailyRent: null } });
+  });
+
+  it("sends the overridden daily rent as a number, or null when left blank", () => {
+    const withRent = { ...validDriverValues, contract: { ...validDriverValues.contract, dailyRent: "15000" } };
+    const created = toRequestBody(withRent, codes, { vehicleId: "vehicle-1", password: "Str0ng!Pass" });
+    expect(created.contract).toMatchObject({ dailyRent: 15000 });
   });
 });
 
