@@ -18,12 +18,12 @@ export interface NavSection {
 
 // Profile and settings live in the header menu, not here.
 export const NAV_SECTIONS: NavSection[] = [
-  { label: "Pilotage", items: [{ label: "Tableau de bord", href: "/", icon: LayoutDashboard }] },
+  { label: "Pilotage", items: [{ label: "Tableau de bord", href: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_READ }] },
   {
     label: "Finance",
     items: [
       { label: "Suivi paiements", href: "/finance/payments", icon: Wallet, permission: PERMISSIONS.PAYMENTS_READ },
-      { label: "Gérer impayés", href: "/finance/arrears", icon: TriangleAlert, permission: PERMISSIONS.PAYMENTS_READ, badge: "arrears" },
+      { label: "Gérer impayés", href: "/finance/arrears", icon: TriangleAlert, permission: PERMISSIONS.ARREARS_READ, badge: "arrears" },
       { label: "Historique", href: "/finance/history", icon: FileClock, permission: PERMISSIONS.PAYMENTS_READ },
       { label: "Total encaissé", href: "/finance/earnings", icon: Coins, permission: PERMISSIONS.EARNINGS_READ },
     ],

@@ -51,7 +51,9 @@ export const PERMISSIONS = {
   PAYMENTS_EXPORT: "payments:export",
   PAYMENTS_CANCEL_DAYS: "payments:cancel_days",
   PAYMENTS_RESCHEDULE_DAYS: "payments:reschedule_days",
+  ARREARS_READ: "arrears:read",
   ARREARS_MANAGE: "arrears:manage",
+  DASHBOARD_READ: "dashboard:read",
   INCIDENTS_DECLARE: "incidents:declare",
   CHARGING_READ: "charging:read",
   CHARGING_CREATE: "charging:create",
@@ -106,6 +108,7 @@ export function roleDescription(role: string): string {
 }
 
 const RESOURCE_LABELS: Record<string, string> = {
+  dashboard: "Tableau de bord",
   transactions: "Transactions",
   accounts: "Comptes",
   cash: "Caisse",
@@ -121,10 +124,11 @@ const RESOURCE_LABELS: Record<string, string> = {
   training_centers: "Centres de formation",
   inquiries: "Candidatures et messages du site",
   free_charging: "Gratuité du dimanche",
+  arrears: "Impayés",
 };
 
 // Business resources first, platform administration last.
-const RESOURCE_ORDER = ["transactions", "accounts", "cash", "reports", "users", "roles", "countries", "audit", "vehicles", "drivers", "contracts", "incidents", "training_centers", "inquiries", "free_charging"];
+const RESOURCE_ORDER = ["dashboard", "transactions", "accounts", "cash", "reports", "users", "roles", "countries", "audit", "vehicles", "drivers", "contracts", "payments", "arrears", "incidents", "training_centers", "inquiries", "free_charging"];
 
 const ACTION_LABELS: Record<string, string> = {
   read: "Consulter",

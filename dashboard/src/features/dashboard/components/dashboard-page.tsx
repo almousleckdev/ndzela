@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
+import { RequirePermission } from "@/features/access/components/require-permission";
 import { chargingService } from "@/features/charging/services/charging.service";
 import { DistributionBar } from "@/features/dashboard/components/distribution-bar";
 import { TodaySessionsPanel } from "@/features/dashboard/components/today-sessions-panel";
@@ -32,7 +33,7 @@ const FEED_SIZE = 5;
 const NO_QUERY = { type: "PAYMENT", method: "ALL", from: "", to: "" } as const;
 const localToday = () => format(new Date(), "yyyy-MM-dd");
 
-export function DashboardPage() {
+function DashboardContent() {
   const { can } = usePermissions();
   const mayPayments = can(PERMISSIONS.PAYMENTS_READ);
   const mayCharging = can(PERMISSIONS.CHARGING_READ);
@@ -169,5 +170,13 @@ export function DashboardPage() {
 
       {paying && <RecordPaymentDialog driverId={paying.driverId} driverName={paying.driverName} overdueAmount={paying.overdueAmount} dailyRent={paying.dailyRent} onClose={() => setPaying(null)} onSaved={() => { setPaying(null); reloadMoney(); }} />}
     </Page>
+  );
+}
+
+export function DashboardPage() {
+  return (
+    <RequirePermission permission={PERMISSIONS.DASHBOARD_READ}>
+      <DashboardContent />
+    </RequirePermission>
   );
 }

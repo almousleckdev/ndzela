@@ -115,7 +115,7 @@ function ArrearsContent() {
 
 export function ArrearsPage() {
   return (
-    <RequirePermission permission={PERMISSIONS.PAYMENTS_READ}>
+    <RequirePermission permission={PERMISSIONS.ARREARS_READ}>
       <ArrearsContent />
     </RequirePermission>
   );
