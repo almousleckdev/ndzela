@@ -8,6 +8,7 @@ Source of truth for the catalogue: Flyway migrations (`V1`, `V3`, `V4`, `V6`). T
 | Resource | Actions | Backing feature today |
 | --- | --- | --- |
 | `users` | read, create, update, deactivate, lock, delete, export | Implemented (`export` : SUPER_ADMIN, ADMIN) |
+| `users` (credentials) | credentials | Implemented, V85 (2026-12-11, [ADR-0057](../adr/0057-staff-temporary-password-and-forced-change.md)). `users:credentials` (SUPER_ADMIN only by default; assignable to any role) lets an admin set a temporary password for a staff account (`POST /users/{id}/password-reset`); the account must change it at its next sign-in, continuing into the normal 2FA flow unchanged. |
 | `roles` | read, create, update, delete | Implemented |
 | `transactions` | read, create, approve, cancel | **Seeded only** (no module yet) |
 | `accounts` | read, create, update | **Seeded only** |
