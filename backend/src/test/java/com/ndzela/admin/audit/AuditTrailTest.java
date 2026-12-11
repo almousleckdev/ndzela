@@ -111,6 +111,25 @@ class AuditTrailTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aStaffActionRecordsTheActorsNameButAPlainTestStaffDoesNot() throws Exception {
+        User named = users.save(User.builder().email("named.admin@ndzela.test").password(encoder.encode(PASSWORD))
+                .status(com.ndzela.admin.user.domain.UserStatus.ACTIVE).mfaEnabled(true).country(country("GA")).global(false)
+                .countries(java.util.Set.of(country("GA"))).roles(java.util.Set.of(roles.findByName("ADMIN").orElseThrow()))
+                .firstName("Awa").lastName("Koné").build());
+        String viewerRole = roles.findByName("VIEWER").orElseThrow().getId().toString();
+
+        call(put("/api/v1/users/" + gabonViewer.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"X\",\"roleIds\":[\"" + viewerRole + "\"]}"), named);
+        call(put("/api/v1/users/" + gabonViewer.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"Y\",\"roleIds\":[\"" + viewerRole + "\"]}"), gabonAdmin);
+
+        assertEquals("Awa Koné", jdbc.queryForObject(
+                "select actor_name from audit_logs where action = 'USER_UPDATED' and actor = 'named.admin@ndzela.test'", String.class));
+        assertNull(jdbc.queryForObject(
+                "select actor_name from audit_logs where action = 'USER_UPDATED' and actor = 'ga.admin@ndzela.test'", String.class));
+    }
+
+    @Test
     void aFailedSignInIsRecordedEvenThoughTheRequestFails() throws Exception {
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ga.admin@ndzela.test\",\"password\":\"Wrong!Pass1\"}"))

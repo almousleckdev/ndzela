@@ -41,6 +41,7 @@ public class AuditService {
                       String result, String reason, String details) {
         logs.save(AuditLog.builder()
                 .actor(actor)
+                .actorName(currentActorName())
                 .action(action)
                 .targetType(targetType)
                 .targetId(targetId)
@@ -57,5 +58,15 @@ public class AuditService {
     private static String currentActor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.isAuthenticated() ? authentication.getName() : "system";
+    }
+
+    private static String currentActorName() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication != null && authentication.getPrincipal() instanceof com.ndzela.admin.security.SecurityUser principal)) {
+            return null;
+        }
+        String first = principal.getUser().getFirstName();
+        String last = principal.getUser().getLastName();
+        return (first == null || first.isBlank() || last == null || last.isBlank()) ? null : first + " " + last;
     }
 }

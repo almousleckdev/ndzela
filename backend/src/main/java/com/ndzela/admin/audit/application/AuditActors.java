@@ -11,6 +11,9 @@ public final class AuditActors {
 
     // Rows written before the driver had a readable name hold the raw principal; they are shown as the driver the row is about.
     public static String display(AuditLog log) {
+        if (log.getActorName() != null && !log.getActorName().isBlank()) {
+            return log.getActorName();
+        }
         String actor = log.getActor();
         if (actor == null || !actor.startsWith(LEGACY_DRIVER)) {
             return actor;

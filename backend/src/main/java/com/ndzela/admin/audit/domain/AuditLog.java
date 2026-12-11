@@ -24,6 +24,9 @@ public class AuditLog {
     @Column(nullable = false)
     private String actor;
 
+    @Column(name = "actor_name")
+    private String actorName;
+
     @Column(nullable = false)
     private String action;
 
