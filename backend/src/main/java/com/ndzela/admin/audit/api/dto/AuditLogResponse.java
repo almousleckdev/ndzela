@@ -20,11 +20,12 @@ public record AuditLogResponse(
         String details,
         CountryResponse country,
         String ipAddress,
-        String requestId
+        String requestId,
+        String actorType
 ) {
     public static AuditLogResponse from(AuditLog log) {
         return new AuditLogResponse(log.getId(), log.getCreatedAt(), AuditActors.display(log), log.getAction(), log.getTargetType(),
                 log.getTargetId(), log.getTarget(), log.getResult(), log.getReason(), log.getDetails(),
-                log.getCountry() == null ? null : CountryResponse.from(log.getCountry()), log.getIpAddress(), log.getRequestId());
+                log.getCountry() == null ? null : CountryResponse.from(log.getCountry()), log.getIpAddress(), log.getRequestId(), log.getActorType());
     }
 }

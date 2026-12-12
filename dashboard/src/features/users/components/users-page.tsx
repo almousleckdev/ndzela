@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { RequirePermission } from "@/features/access/components/require-permission";
 import { UserDetailsDialog } from "@/features/users/components/user-details-dialog";
@@ -63,12 +63,20 @@ function UsersContent() {
   const { can } = usePermissions();
   const { addToast } = useToast();
   const users = useFetch(usersService.list);
+  const reloadUsers = users.reload;
   const roles = useFetch(rolesService.list);
   const [editing, setEditing] = useState<UserSummary | "new" | null>(null);
   const [viewing, setViewing] = useState<UserSummary | null>(null);
   const [staffAccess, setStaffAccess] = useState<UserSummary | null>(null);
   const [resettingPassword, setResettingPassword] = useState<UserSummary | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
+
+  // Keeps "En ligne" / "Hors ligne" and last-seen current without a manual reload; reload() doesn't
+  // reset isLoading, so this never re-shows the skeleton.
+  useEffect(() => {
+    const id = setInterval(() => reloadUsers(), 20_000);
+    return () => clearInterval(id);
+  }, [reloadUsers]);
 
   // Runs an admin action, reports the result and refreshes the list.
   const run = async (request: () => Promise<unknown>, success: string) => {

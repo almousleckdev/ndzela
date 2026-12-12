@@ -39,7 +39,7 @@ class DriverLoginAttemptsTest {
         attempts = new DriverLoginAttempts(drivers, TestProperties.create(), audit);
         driverId = UUID.randomUUID();
         countryId = UUID.randomUUID();
-        driver = Driver.builder().id(driverId).failedLoginAttempts(0).build();
+        driver = Driver.builder().id(driverId).firstName("Jean").lastName("Dupont").failedLoginAttempts(0).build();
         TenantHolder.set(TenantContext.country(countryId));
     }
 
@@ -56,7 +56,7 @@ class DriverLoginAttemptsTest {
         attempts.failed(driverId);
 
         assertTrue(driver.getLoginLockedUntil().isAfter(OffsetDateTime.now()));
-        verify(audit).record(eq("DRIVER_LOGIN_LOCKED"), eq("DRIVER"), eq(driverId.toString()), eq(driverId.toString()), eq(countryId), anyString());
+        verify(audit).recordDriverLockout(eq(driverId), eq("Dupont Jean"), eq(countryId), eq(5));
     }
 
     @Test

@@ -75,7 +75,10 @@ export function UsersTable({ users, onAction, onInvite, onBulkDeleted }: UsersTa
     col.accessor("status", { id: "status", header: "Statut", cell: (c) => <Stack primary={<Status tone={TONE[c.getValue()]}>{STATUS_META[c.getValue()].label}</Status>} secondary={c.row.original.statusReason} /> }),
     col.accessor("online", { id: "online", header: "Connexion", cell: (c) => {
       const { online, lastLoginAt } = c.row.original;
-      return <Stack primary={<Status tone={online ? "good" : "neutral"}>{online ? "En ligne" : "Hors ligne"}</Status>} secondary={lastLoginAt ? timeAgo(lastLoginAt) : "Jamais connecté"} />;
+      // An online user is connected right now by definition - never show "Jamais connecté" for one,
+      // whatever lastLoginAt happens to hold.
+      const secondary = online ? "Connecté(e) maintenant" : lastLoginAt ? `Vu ${timeAgo(lastLoginAt)}` : "Jamais connecté";
+      return <Stack primary={<Status tone={online ? "good" : "neutral"}>{online ? "En ligne" : "Hors ligne"}</Status>} secondary={secondary} />;
     } }),
     col.accessor("mfaEnabled", { id: "mfa", header: "Authentificateur", cell: (c) => (
       <span className={c.getValue() ? "inline-flex items-center gap-1.5" : "inline-flex items-center gap-1.5 text-muted"}>{c.getValue() ? <ShieldCheck className="h-4 w-4 text-emerald-600" /> : <ShieldAlert className="h-4 w-4" />}{c.getValue() ? "Configuré" : "Pas encore"}</span>

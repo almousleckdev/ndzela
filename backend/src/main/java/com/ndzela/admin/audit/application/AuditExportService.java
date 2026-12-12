@@ -26,8 +26,8 @@ public class AuditExportService {
     private final ExportBranding branding;
 
     @Transactional
-    public ExportFile export(String action, String actor, String targetType, LocalDate from, LocalDate to, ExportFormat format) {
-        List<AuditLog> rows = queries.forExport(action, actor, targetType, from, to);
+    public ExportFile export(String action, String actor, String targetType, LocalDate from, LocalDate to, ExportFormat format, String actorType, String targetId) {
+        List<AuditLog> rows = queries.forExport(action, actor, targetType, from, to, actorType, targetId);
         List<List<Object>> lines = rows.stream().map(a -> Arrays.<Object>asList(branding.dateTime(a.getCreatedAt()), AuditActors.display(a), a.getAction(),
                 a.getTarget() == null ? "" : a.getTarget(), a.getResult(), a.getReason() == null ? (a.getDetails() == null ? "" : a.getDetails()) : a.getReason())).toList();
         audit.record("AUDIT_EXPORTED", "AUDIT_LOG", null, "Export journal d'audit", TenantHolder.current().countryId(),

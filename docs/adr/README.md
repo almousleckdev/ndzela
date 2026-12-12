@@ -64,5 +64,6 @@ One file per decision: `NNNN-short-title.md`. Never delete; supersede. Status va
 | [0055](0055-carrying-a-used-vehicles-days-to-its-next-driver.md) | Carrying a used vehicle's days to its next driver, opt-in behind a permission | Superseded by 0058 |
 | [0058](0058-mandatory-automatic-day-carry-over.md) | Carrying a used vehicle's days over is automatic, not a staff choice | Accepted |
 | [0059](0059-forward-only-contract-rent-correction.md) | A signed contract's daily rent can be corrected, forward-only | Accepted |
+| [0060](0060-driver-mobile-app-activity-in-the-shared-audit-log.md) | Driver mobile-app activity joins the shared audit log, tagged by actor type | Accepted |
 
 Template for a new ADR: title, status, date, context, decision, consequences (positive and negative), alternatives considered.

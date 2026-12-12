@@ -1,5 +1,6 @@
 package com.ndzela.admin.driverapp.application;
 
+import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.auth.application.RefreshTokenService;
 import com.ndzela.admin.auth.application.model.TokenRotation;
 import com.ndzela.admin.common.exception.BusinessRuleViolationException;
@@ -41,10 +42,11 @@ public class DriverAuthService {
     private final DriverLoginAttempts attempts;
     private final RateLimiter limiter;
     private final AppProperties props;
+    private final AuditService audit;
     private final String unknownDriverHash;
 
     public DriverAuthService(DriverRepository drivers, PasswordEncoder encoder, JwtService jwt, RefreshTokenService refreshTokens,
-                             DriverLoginAttempts attempts, RateLimiter limiter, AppProperties props) {
+                             DriverLoginAttempts attempts, RateLimiter limiter, AppProperties props, AuditService audit) {
         this.drivers = drivers;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -52,6 +54,7 @@ public class DriverAuthService {
         this.attempts = attempts;
         this.limiter = limiter;
         this.props = props;
+        this.audit = audit;
         this.unknownDriverHash = encoder.encode("no-such-driver");
     }
 
@@ -63,6 +66,7 @@ public class DriverAuthService {
         LoginCandidate candidate = findCandidate(identifier.trim());
         if (candidate == null) {
             encoder.matches(password, unknownDriverHash);
+            audit.recordDriverSignIn(null, identifier.trim(), false, null, "Unknown identifier");
             throw new InvalidCredentialsException(INVALID_LOGIN);
         }
         return TenantHolder.callAs(TenantContext.country(candidate.getCountryId()), () -> authenticate(candidate.getId(), password));
@@ -92,9 +96,21 @@ public class DriverAuthService {
     }
 
     public void logout(String refreshToken) {
-        if (refreshToken != null && !refreshToken.isBlank()) {
-            refreshTokens.revoke(refreshToken);
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
         }
+        String subject = refreshTokens.revoke(refreshToken);
+        if (subject == null) {
+            return;
+        }
+        String[] parts = subject.split(":");
+        if (parts.length != 3 || !SUBJECT_PREFIX.equals(parts[0] + ":")) {
+            return;
+        }
+        UUID countryId = UUID.fromString(parts[1]);
+        UUID driverId = UUID.fromString(parts[2]);
+        TenantHolder.callAs(TenantContext.country(countryId), () -> drivers.findById(driverId))
+                .ifPresent(driver -> audit.recordDriverLogout(driverId, driver.fullName(), countryId));
     }
 
     @Transactional
@@ -142,18 +158,22 @@ public class DriverAuthService {
         attempts.assertNotLocked(driver);
         if (!encoder.matches(password, driver.getPasswordHash())) {
             attempts.failed(driverId);
+            audit.recordDriverSignIn(driverId, driver.fullName(), false, driver.getCountryId(), "Invalid password");
             throw new InvalidCredentialsException(INVALID_LOGIN);
         }
         if (driver.getStatus() == DriverStatus.BLOCKED) {
+            audit.recordDriverSignIn(driverId, driver.fullName(), false, driver.getCountryId(), "Account blocked");
             throw new BusinessRuleViolationException("DRIVER_BLOCKED", "This driver account is blocked.");
         }
         if (!canUseTheApp(driver.getStatus()) || !driver.getCountry().isActive()) {
+            audit.recordDriverSignIn(driverId, driver.fullName(), false, driver.getCountryId(), "Account not usable");
             throw new InvalidCredentialsException(INVALID_LOGIN);
         }
         attempts.succeeded(driverId);
         // attempts.succeeded() just committed lastLoginAt/failedLoginAttempts in its own transaction;
         // re-fetch so tokensFor's save() below doesn't write back the stale pre-login values.
         driver = drivers.findById(driverId).orElseThrow();
+        audit.recordDriverSignIn(driverId, driver.fullName(), true, driver.getCountryId(), null);
         return tokensFor(driver);
     }
 

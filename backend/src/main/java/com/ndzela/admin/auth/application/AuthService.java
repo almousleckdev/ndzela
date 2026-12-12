@@ -178,6 +178,10 @@ public class AuthService {
             log.info("Refresh refused for {}: a newer login replaced this session", rotation.subject());
             throw new SessionExpiredException("Invalid or expired session.");
         }
+        // A sliding-TTL session can go a long time between full logins; without this, "last connected"
+        // would stay frozen at the last completeLogin for as long as the user keeps using the app.
+        user.setLastLoginAt(OffsetDateTime.now());
+        userRepository.save(user);
         return issueTokens(user, rotation.newToken());
     }
 

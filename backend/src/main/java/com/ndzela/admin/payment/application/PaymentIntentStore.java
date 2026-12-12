@@ -3,6 +3,7 @@ package com.ndzela.admin.payment.application;
 import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.common.exception.BusinessRuleViolationException;
 import com.ndzela.admin.config.properties.AppProperties;
+import com.ndzela.admin.driver.application.DriverArrearsService;
 import com.ndzela.admin.payment.api.dto.RecordPaymentRequest;
 import com.ndzela.admin.payment.domain.LedgerEntryRepository;
 import com.ndzela.admin.payment.domain.PaymentIntent;
@@ -37,6 +38,7 @@ public class PaymentIntentStore {
     private final PaymentIntentRepository intents;
     private final PaymentService payments;
     private final AuditService audit;
+    private final DriverArrearsService driverArrears;
     private final LedgerEntryRepository ledger;
     private final AppProperties props;
     private final SecureRandom random = new SecureRandom();
@@ -65,12 +67,18 @@ public class PaymentIntentStore {
 
     @Transactional
     public void markFailed(UUID id, String reason) {
-        intents.findForUpdate(id).filter(PaymentIntent::isPending).ifPresent(intent -> close(intent, PaymentIntentStatus.FAILED, reason));
+        intents.findForUpdate(id).filter(PaymentIntent::isPending).ifPresent(intent -> {
+            close(intent, PaymentIntentStatus.FAILED, reason);
+            auditPaymentOutcome(intent, false, reason);
+        });
     }
 
     @Transactional
     public void expire(UUID id) {
-        intents.findForUpdate(id).filter(PaymentIntent::isPending).ifPresent(intent -> close(intent, PaymentIntentStatus.EXPIRED, "No answer from the operator."));
+        intents.findForUpdate(id).filter(PaymentIntent::isPending).ifPresent(intent -> {
+            close(intent, PaymentIntentStatus.EXPIRED, "No answer from the operator.");
+            auditPaymentOutcome(intent, false, "No answer from the operator.");
+        });
     }
 
     // Records what PVit confirmed as a payment (and its fee as a line of its own), once
@@ -98,7 +106,14 @@ public class PaymentIntentStore {
         intent.setStatus(PaymentIntentStatus.SUCCESS);
         intent.setFailureReason(null);
         intent.setCompletedAt(OffsetDateTime.now());
+        auditPaymentOutcome(intent, true, null);
         return true;
+    }
+
+    private void auditPaymentOutcome(PaymentIntent intent, boolean success, String reason) {
+        var driver = driverArrears.get(intent.getDriverId());
+        audit.recordDriverPayment(intent.getDriverId(), driver.fullName(), intent.getCountryId(),
+                success ? "DRIVER_PAYMENT_SUCCEEDED" : "DRIVER_PAYMENT_FAILED", intent.getReference(), success, reason);
     }
 
     @Transactional(readOnly = true)

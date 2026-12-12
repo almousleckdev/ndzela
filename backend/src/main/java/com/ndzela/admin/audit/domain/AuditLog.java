@@ -27,6 +27,11 @@ public class AuditLog {
     @Column(name = "actor_name")
     private String actorName;
 
+    // STAFF or DRIVER - who actually did the thing, not who it's about.
+    @Builder.Default
+    @Column(name = "actor_type", nullable = false)
+    private String actorType = "STAFF";
+
     @Column(nullable = false)
     private String action;
 

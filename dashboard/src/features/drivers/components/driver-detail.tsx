@@ -23,6 +23,7 @@ import { SessionUsageBand } from "@/features/charging/components/session-usage-b
 import { DriverAvatar } from "@/features/drivers/components/driver-avatar";
 import { DriverLeavesDialog } from "@/features/drivers/components/driver-leaves-dialog";
 import { DriverHistoryCard } from "@/features/drivers/components/driver-history-card";
+import { DriverAuditCard } from "@/features/drivers/components/driver-audit-card";
 import { DriverPaymentsCard } from "@/features/payments/components/driver-payments-card";
 import { DriverFilesCard } from "@/features/drivers/components/driver-files-card";
 import { AssignVehicleDialog } from "@/features/drivers/components/assign-vehicle-dialog";
@@ -184,6 +185,8 @@ function DriverDetailContent({ id }: { id: string }) {
       </div>
 
       <DriverFilesCard driver={d} canEdit={can(PERMISSIONS.DRIVERS_UPDATE)} onChanged={() => { setPhotoVersion((v) => v + 1); driver.reload(); }} />
+
+      {can(PERMISSIONS.AUDIT_READ) && <DriverAuditCard driverId={id} />}
 
       {leaves && <DriverLeavesDialog driver={d} initialTab={leaves} canDeclare={can(PERMISSIONS.DRIVERS_UPDATE)} onClose={() => setLeaves(false)} onChanged={() => driver.reload()} />}
 

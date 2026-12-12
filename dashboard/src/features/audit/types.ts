@@ -14,6 +14,7 @@ export interface AuditLog {
   country: Country | null;
   ipAddress: string | null;
   requestId: string | null;
+  actorType: "STAFF" | "DRIVER";
 }
 
 export interface AuditFilters {
@@ -22,4 +23,7 @@ export interface AuditFilters {
   targetType: string;
   from: string;
   to: string;
+  actorType?: string;
+  targetId?: string;
+  driverQuery?: string;
 }

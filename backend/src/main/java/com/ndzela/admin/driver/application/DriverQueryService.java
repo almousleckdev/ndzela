@@ -55,6 +55,16 @@ public class DriverQueryService {
         return PageResponse.from(result, driver -> DriverResponse.from(driver, vehicles.get(driver.getId()), onLeaveIds.contains(driver.getId()), contractOf.get(driver.getId())));
     }
 
+    // The driver ids matching a free-text name/phone/email search, for another feature (the audit
+    // log's Chauffeurs tab) to filter its own records by - never its repository or internals.
+    @Transactional(readOnly = true)
+    public List<UUID> matchingIds(String q) {
+        if (q == null || q.isBlank()) {
+            return List.of();
+        }
+        return drivers.findAll(filters.spec(null, null, null, q), PageRequest.of(0, 500)).map(Driver::getId).toList();
+    }
+
     @Transactional(readOnly = true)
     public DriverStats stats() {
         Map<DriverStatus, Long> byStatus = new EnumMap<>(DriverStatus.class);

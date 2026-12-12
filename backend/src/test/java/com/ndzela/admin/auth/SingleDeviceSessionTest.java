@@ -12,9 +12,12 @@ import dev.samstevens.totp.time.SystemTimeProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
+import java.time.OffsetDateTime;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -98,6 +101,24 @@ class SingleDeviceSessionTest extends AbstractIntegrationTest {
 
         mvc.perform(post("/api/v1/auth/refresh").cookie(new jakarta.servlet.http.Cookie("ndzela_refresh", refreshA)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshingKeepsLastLoginAtCurrentEvenWithoutAFreshFullLogin() throws Exception {
+        // A sliding-TTL session never forces a fresh completeLogin, so without this, last_login_at would
+        // stay stuck at whatever it was the day this column shipped, for as long as the user stays active.
+        User user = staff("refresh-last-login@ndzela.com", "GA", "ADMIN");
+        user.setSessionId("session-A");
+        user.setLastLoginAt(OffsetDateTime.now().minusDays(30));
+        users.save(user);
+        String refreshToken = refreshTokens.issue(user.getEmail(), "session-A");
+
+        mvc.perform(post("/api/v1/auth/refresh").cookie(new jakarta.servlet.http.Cookie("ndzela_refresh", refreshToken)))
+                .andExpect(status().isOk());
+
+        OffsetDateTime lastLoginAt = users.findByEmail(user.getEmail()).orElseThrow().getLastLoginAt();
+        assertNotNull(lastLoginAt);
+        assertTrue(lastLoginAt.isAfter(OffsetDateTime.now().minusMinutes(1)));
     }
 
     @org.springframework.beans.factory.annotation.Autowired

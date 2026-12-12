@@ -1,7 +1,7 @@
 "use client";
 
 import { toOptions } from "@/lib/options";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,21 +31,25 @@ const TARGET_OPTIONS = toOptions(TARGET_TYPE_LABELS);
 function AuditContent() {
   const { can } = usePermissions();
   const isGlobal = useAuthStore((state) => state.user?.country === null);
+  const [tab, setTab] = useState<"STAFF" | "DRIVER">("STAFF");
   const query = useTableQuery({ sorting: [{ id: "createdAt", desc: true }] });
   const { filters, range } = query;
+  const searchFilters = tab === "STAFF" ? { actor: query.q } : { actor: "", driverQuery: query.q };
   const list = useAsync(
-    () => auditService.search({ action: filters.action ?? "", actor: query.q, targetType: filters.targetType ?? "", from: range.from, to: range.to }, query.page, query.size, query.sort),
-    [filters.action, filters.targetType, query.q, range.from, range.to, query.page, query.size, query.sort],
+    () => auditService.search({ action: filters.action ?? "", targetType: filters.targetType ?? "", from: range.from, to: range.to, actorType: tab, ...searchFilters }, query.page, query.size, query.sort),
+    [tab, filters.action, filters.targetType, query.q, range.from, range.to, query.page, query.size, query.sort],
   );
 
   const groups = useMemo(() => groupAuditLog(list.data?.items ?? []), [list.data]);
   const total = list.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / query.size));
 
+  const changeTab = (next: "STAFF" | "DRIVER") => { setTab(next); query.setSearch(""); query.setPage(0); };
+
   const active: ActiveFilter[] = [
     ...(filters.action ? [{ key: "action", label: actionLabel(filters.action), onRemove: () => query.setFilter("action", "") }] : []),
     ...(filters.targetType ? [{ key: "target", label: targetTypeLabel(filters.targetType), onRemove: () => query.setFilter("targetType", "") }] : []),
-    ...(query.search ? [{ key: "q", label: `Acteur : ${query.search}`, onRemove: () => query.setSearch("") }] : []),
+    ...(query.search ? [{ key: "q", label: `${tab === "STAFF" ? "Acteur" : "Chauffeur"} : ${query.search}`, onRemove: () => query.setSearch("") }] : []),
     ...(query.rangeChanged ? [{ key: "range", label: describeRange(range), onRemove: () => query.setRange(NO_RANGE) }] : []),
   ];
 
@@ -53,13 +57,22 @@ function AuditContent() {
     <Page>
       <PageHead title="Journal d'audit" description="Qui a fait quoi, et quand. Les enregistrements ne peuvent ni être modifiés ni supprimés."
         actions={can(PERMISSIONS.AUDIT_EXPORT) && (
-          <ExportMenu range={range} path={(format, c) => auditService.exportPath({ action: filters.action ?? "", actor: query.q, targetType: filters.targetType ?? "", from: c.range.from, to: c.range.to }, format)}
+          <ExportMenu range={range} path={(format, c) => auditService.exportPath({ action: filters.action ?? "", targetType: filters.targetType ?? "", from: c.range.from, to: c.range.to, actorType: tab, ...searchFilters }, format)}
             filename="audit" failure="Impossible d'exporter le journal d'audit." />
         )} />
       <Panel>
+        <div className="flex gap-1 border-b border-line px-4 pt-3">
+          {(["STAFF", "DRIVER"] as const).map((value) => (
+            <button key={value} type="button" onClick={() => changeTab(value)}
+              className={`rounded-t-md px-3 py-2 text-sm font-medium ${tab === value ? "border-b-2 border-primary text-ink" : "text-muted hover:text-ink"}`}>
+              {value === "STAFF" ? "Équipe" : "Chauffeurs"}
+            </button>
+          ))}
+        </div>
         <Toolbar start={(
           <>
-            <SearchField label="Rechercher un acteur" placeholder="Rechercher un acteur (email)" value={query.search} onChange={query.setSearch} />
+            <SearchField label={tab === "STAFF" ? "Rechercher un acteur" : "Rechercher un chauffeur"}
+              placeholder={tab === "STAFF" ? "Rechercher un acteur (email)" : "Nom, téléphone ou e-mail"} value={query.search} onChange={query.setSearch} />
             <FilterPill label="Action" value={filters.action ?? ""} options={ACTION_OPTIONS} onChange={(value) => query.setFilter("action", value)} />
             <FilterPill label="Cible" value={filters.targetType ?? ""} options={TARGET_OPTIONS} onChange={(value) => query.setFilter("targetType", value)} />
             <DateRangePicker value={range} onChange={query.setRange} />

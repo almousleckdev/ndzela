@@ -43,8 +43,11 @@ public class AuditController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return audit.search(action, actor, targetType, from, to, sort, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String actorType,
+            @RequestParam(required = false) String targetId,
+            @RequestParam(required = false) String driverQuery) {
+        return audit.search(action, actor, targetType, from, to, sort, page, size, actorType, targetId, driverQuery);
     }
 
     @GetMapping("/export")
@@ -55,8 +58,10 @@ public class AuditController {
             @RequestParam(required = false) String targetType,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "XLSX") ExportFormat format) {
-        return exports.export(action, actor, targetType, from, to, format).response();
+            @RequestParam(defaultValue = "XLSX") ExportFormat format,
+            @RequestParam(required = false) String actorType,
+            @RequestParam(required = false) String targetId) {
+        return exports.export(action, actor, targetType, from, to, format, actorType, targetId).response();
     }
 
     @PostMapping("/page-views")

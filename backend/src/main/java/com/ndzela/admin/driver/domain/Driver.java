@@ -196,4 +196,10 @@ public class Driver extends TenantOwned {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    // Matches DriverRef.fullName(): same order, so a name reads the same whether it came from this
+    // entity directly (e.g. audit recording at login time) or the lighter DriverRef projection.
+    public String fullName() {
+        return lastName + " " + firstName;
+    }
 }

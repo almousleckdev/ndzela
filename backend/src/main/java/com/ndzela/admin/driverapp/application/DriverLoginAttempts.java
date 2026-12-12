@@ -44,7 +44,7 @@ public class DriverLoginAttempts {
         if (failures >= props.bruteForce().maxFailedAttempts()) {
             driver.setLoginLockedUntil(OffsetDateTime.now().plus(props.bruteForce().lockDuration()));
             log.warn("Driver sign-in locked after {} failed attempts: {}", failures, driverId);
-            audit.record("DRIVER_LOGIN_LOCKED", "DRIVER", driverId.toString(), driverId.toString(), TenantHolder.requireCountry(), "failed attempts: " + failures);
+            audit.recordDriverLockout(driverId, driver.fullName(), TenantHolder.requireCountry(), failures);
         }
     }
 

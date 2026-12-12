@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -92,5 +93,53 @@ class AuditServiceTest {
         service.recordPageView(AuditedPage.DRIVERS, null, Instant.parse("2026-12-11T10:00:00Z"));
 
         verify(logs).save(any());
+    }
+
+    @Test
+    void recordsADriverSignInAsActorTypeDriverNotStaff() {
+        UUID driverId = UUID.randomUUID();
+
+        service.recordDriverSignIn(driverId, "Dupont Jean", true, null, null);
+
+        verify(logs).save(argThat(saved -> saved.getActorType().equals("DRIVER") && saved.getAction().equals("DRIVER_LOGIN_SUCCESS")
+                && saved.getActor().equals("Dupont Jean") && saved.getTargetId().equals(driverId.toString()) && saved.getResult().equals("SUCCESS")));
+    }
+
+    @Test
+    void recordsAFailedDriverSignInWithNoDriverIdWhenTheIdentifierMatchesNoAccount() {
+        service.recordDriverSignIn(null, "0700000000", false, null, "Unknown identifier");
+
+        verify(logs).save(argThat(saved -> saved.getActorType().equals("DRIVER") && saved.getAction().equals("DRIVER_LOGIN_FAILED")
+                && saved.getTargetId() == null && saved.getResult().equals("FAILURE") && saved.getReason().equals("Unknown identifier")));
+    }
+
+    @Test
+    void recordsADriverLogout() {
+        UUID driverId = UUID.randomUUID();
+
+        service.recordDriverLogout(driverId, "Dupont Jean", null);
+
+        verify(logs).save(argThat(saved -> saved.getActorType().equals("DRIVER") && saved.getAction().equals("DRIVER_LOGOUT")
+                && saved.getTargetId().equals(driverId.toString())));
+    }
+
+    @Test
+    void recordsADriverLockout() {
+        UUID driverId = UUID.randomUUID();
+
+        service.recordDriverLockout(driverId, "Dupont Jean", null, 5);
+
+        verify(logs).save(argThat(saved -> saved.getActorType().equals("DRIVER") && saved.getAction().equals("DRIVER_LOGIN_LOCKED")
+                && saved.getReason().equals("failed attempts: 5")));
+    }
+
+    @Test
+    void recordsASuccessfulDriverPaymentWithTheReferenceAsTarget() {
+        UUID driverId = UUID.randomUUID();
+
+        service.recordDriverPayment(driverId, "Dupont Jean", null, "DRIVER_PAYMENT_SUCCEEDED", "NDZ123", true, null);
+
+        verify(logs).save(argThat(saved -> saved.getActorType().equals("DRIVER") && saved.getAction().equals("DRIVER_PAYMENT_SUCCEEDED")
+                && saved.getTarget().equals("NDZ123") && saved.getResult().equals("SUCCESS")));
     }
 }

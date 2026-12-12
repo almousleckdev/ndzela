@@ -34,7 +34,7 @@ public class AuditService {
 
     @Transactional
     public void record(String action, String targetType, String targetId, String targetLabel, UUID countryId, String details) {
-        save(currentActor(), action, targetType, targetId, targetLabel, countryId, SUCCESS, null, details);
+        save(currentActor(), "STAFF", action, targetType, targetId, targetLabel, countryId, SUCCESS, null, details);
     }
 
     @Transactional
@@ -49,27 +49,54 @@ public class AuditService {
                 .map(last -> !last.getCreatedAt().toInstant().isBefore(now.minus(PAGE_VIEW_WINDOW)))
                 .orElse(false);
         if (!recent) {
-            save(actor, PAGE_VIEWED, "PAGE", null, page.label(), countryId, SUCCESS, null, null);
+            save(actor, "STAFF", PAGE_VIEWED, "PAGE", null, page.label(), countryId, SUCCESS, null, null);
         }
     }
 
     // Records a sign-in outcome in its own transaction, so a failed request still leaves its record.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordSignIn(String email, boolean success, UUID countryId, String reason) {
-        save(email, success ? "LOGIN_SUCCESS" : "LOGIN_FAILED", "USER", null, email, countryId, success ? SUCCESS : FAILURE, reason, null);
+        save(email, "STAFF", success ? "LOGIN_SUCCESS" : "LOGIN_FAILED", "USER", null, email, countryId, success ? SUCCESS : FAILURE, reason, null);
     }
 
     // Logout has no authenticated principal in the security context by the time the refresh cookie is
     // read, so the actor is passed explicitly - the same reason recordSignIn takes it as a parameter.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordLogout(String email, UUID countryId) {
-        save(email, "LOGOUT", "USER", null, email, countryId, SUCCESS, null, null);
+        save(email, "STAFF", "LOGOUT", "USER", null, email, countryId, SUCCESS, null, null);
     }
 
-    private void save(String actor, String action, String targetType, String targetId, String targetLabel, UUID countryId,
+    // Driver sign-in, like the staff one, is recorded in its own transaction so a failed attempt still
+    // leaves its record; driverId is null when the typed identifier matches no account at all.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordDriverSignIn(UUID driverId, String driverName, boolean success, UUID countryId, String reason) {
+        save(driverName, "DRIVER", success ? "DRIVER_LOGIN_SUCCESS" : "DRIVER_LOGIN_FAILED", "DRIVER",
+                driverId == null ? null : driverId.toString(), driverName, countryId, success ? SUCCESS : FAILURE, reason, null);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordDriverLogout(UUID driverId, String driverName, UUID countryId) {
+        save(driverName, "DRIVER", "DRIVER_LOGOUT", "DRIVER", driverId.toString(), driverName, countryId, SUCCESS, null, null);
+    }
+
+    // The lockout itself is a consequence of the driver's own repeated failures, not a staff action.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordDriverLockout(UUID driverId, String driverName, UUID countryId, int failedAttempts) {
+        save(driverName, "DRIVER", "DRIVER_LOGIN_LOCKED", "DRIVER", driverId.toString(), driverName, countryId, FAILURE, "failed attempts: " + failedAttempts, null);
+    }
+
+    // Joins the caller's own transaction (default propagation): a payment outcome recorded here should
+    // roll back with it, unlike a sign-in which must survive the request that reports it failing.
+    @Transactional
+    public void recordDriverPayment(UUID driverId, String driverName, UUID countryId, String action, String reference, boolean success, String reason) {
+        save(driverName, "DRIVER", action, "DRIVER", driverId.toString(), reference, countryId, success ? SUCCESS : FAILURE, reason, null);
+    }
+
+    private void save(String actor, String actorType, String action, String targetType, String targetId, String targetLabel, UUID countryId,
                       String result, String reason, String details) {
         logs.save(AuditLog.builder()
                 .actor(actor)
+                .actorType(actorType)
                 .actorName(currentActorName())
                 .action(action)
                 .targetType(targetType)

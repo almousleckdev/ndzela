@@ -13,7 +13,7 @@ function log(overrides: Partial<AuditLog> = {}): AuditLog {
   return {
     id: `id-${nextId}`, createdAt: "2026-12-11T10:00:00Z", actor: "awa@ndzela.test", action: "PAGE_VIEWED",
     targetType: "PAGE", targetId: null, target: "Chauffeurs", result: "SUCCESS", reason: null, details: null,
-    country: GABON, ipAddress: "10.0.0.1", requestId: "r1", ...overrides,
+    country: GABON, ipAddress: "10.0.0.1", requestId: "r1", actorType: "STAFF", ...overrides,
   };
 }
 
