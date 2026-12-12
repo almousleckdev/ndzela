@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { BatteryCharging, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Page, PageHead, Panel, PanelHead, KpiBand, type Kpi } from "@/components/layout/page";
+import { firstAccessibleHref } from "@/components/layout/nav-items";
 import { None, Money } from "@/components/data-table/cells";
 import { useAsync } from "@/hooks/use-async";
 import { formatDateTime } from "@/lib/time";
@@ -174,9 +176,22 @@ function DashboardContent() {
 }
 
 export function DashboardPage() {
+  const { can } = usePermissions();
+  const router = useRouter();
+  const hasAccess = can(PERMISSIONS.DASHBOARD_READ);
+  const elsewhere = hasAccess ? null : firstAccessibleHref(can);
+
+  useEffect(() => {
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
+
+  if (hasAccess) return <DashboardContent />;
+  // A role with no page it can open at all has nowhere to send them; that's the only case
+  // "Accès refusé" still shows here.
+  if (!elsewhere) return <RequirePermission permission={PERMISSIONS.DASHBOARD_READ}><DashboardContent /></RequirePermission>;
   return (
-    <RequirePermission permission={PERMISSIONS.DASHBOARD_READ}>
-      <DashboardContent />
-    </RequirePermission>
+    <div className="flex h-full items-center justify-center">
+      <Skeleton className="h-12 w-12 rounded-full" />
+    </div>
   );
 }

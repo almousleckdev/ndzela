@@ -52,3 +52,15 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+// The first page, in nav order, a role can actually open - used to send a role with no dashboard:read
+// somewhere useful instead of the overview's "access denied" message. Never the overview itself.
+export function firstAccessibleHref(can: (permission: Permission) => boolean): string | null {
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.href === "/") continue;
+      if (!item.permission || can(item.permission)) return item.href;
+    }
+  }
+  return null;
+}
