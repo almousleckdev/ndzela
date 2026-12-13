@@ -80,7 +80,7 @@ export function TransactionsTab({ driverId }: { driverId?: string }) {
           <DateRangePicker value={range} onChange={query.setRange} />
         </>
       )} end={can(PERMISSIONS.PAYMENTS_EXPORT) && (
-        <ExportMenu range={range} path={(format, c) => paymentsService.exportPath({ type: "PAYMENT", method: params.method, q: query.q, from: c.range.from, to: c.range.to }, format)} filename="paiements" failure="Impossible d'exporter les paiements." />
+        <ExportMenu range={range} path={(format, c) => paymentsService.exportPath({ type: "PAYMENT", driverId, method: params.method, q: query.q, from: c.range.from, to: c.range.to }, format)} filename={driverId ? "historique-paiements" : "paiements"} failure="Impossible d'exporter les paiements." />
       )} />
       <ActiveFilters filters={active} onClear={query.reset} />
       <AttemptsNotice failed={failed.data?.total ?? 0} pending={pending.data?.total ?? 0} status={filters.status ?? ""} onShow={(value) => query.setFilter("status", value)} />

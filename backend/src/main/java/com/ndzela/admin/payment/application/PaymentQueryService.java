@@ -10,6 +10,8 @@ import com.ndzela.admin.common.export.ExportTable;
 import com.ndzela.admin.common.export.ExportColumn;
 import com.ndzela.admin.common.web.SortParam;
 import com.ndzela.admin.common.web.dto.PageResponse;
+import com.ndzela.admin.contract.api.dto.ContractResponse;
+import com.ndzela.admin.contract.application.ContractService;
 import com.ndzela.admin.country.application.ExportBranding;
 import com.ndzela.admin.driver.application.DriverArrearsService;
 import com.ndzela.admin.driver.application.model.DriverRef;
@@ -22,6 +24,7 @@ import com.ndzela.admin.payment.domain.LedgerEntryRepository;
 import com.ndzela.admin.payment.domain.LedgerEntryType;
 import com.ndzela.admin.payment.domain.PaymentMethod;
 import com.ndzela.admin.tenant.TenantHolder;
+import com.ndzela.admin.vehicle.application.VehicleService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +38,8 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -53,6 +58,7 @@ public class PaymentQueryService {
     private static final int EXPORT_LIMIT = 10_000;
     private static final Map<String, String> HISTORY_SORTS = Map.of("createdAt", "createdAt", "amount", "amount", "type", "type", "method", "method");
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final List<ExportColumn> EXPORT_COLUMNS = List.of(ExportColumn.of("Date", ExportKind.DATE, 14), ExportColumn.text("Heure", 10), ExportColumn.text("Chauffeur", 24),
             ExportColumn.text("Type", 14), ExportColumn.of("Montant (FCFA)", ExportKind.MONEY, 14), ExportColumn.text("Moyen", 14), ExportColumn.text("Référence", 20),
             ExportColumn.text("Motif", 24), ExportColumn.text("Annulé", 9), ExportColumn.text("Saisi par", 20));
@@ -63,6 +69,8 @@ public class PaymentQueryService {
     private final AuditService audit;
     private final ExportBranding branding;
     private final LedgerEntryDayRepository entryDays;
+    private final ContractService contracts;
+    private final VehicleService vehicles;
 
     @Transactional(readOnly = true)
     public PageResponse<EntryResponse> history(UUID driverId, LedgerEntryType type, PaymentMethod method, String q, LocalDate from, LocalDate to,
@@ -82,12 +90,34 @@ public class PaymentQueryService {
         Map<UUID, DriverRef> drivers = driverArrears.refs(rows.stream().map(LedgerEntry::getDriverId).collect(Collectors.toSet()));
         Set<UUID> reversed = reversedAmong(rows);
         List<List<Object>> lines = rows.stream().map(e -> line(e, drivers.get(e.getDriverId()), reversed.contains(e.getId()))).toList();
+        String scope = driverId == null ? null : driverScope(driverId);
         audit.record("PAYMENTS_EXPORTED", "PAYMENT", null, "Export des paiements", TenantHolder.current().countryId(),
                 ExportAuditDetail.describe(format, lines.size(), ExportAuditDetail.dateRange(from, to),
                         type == null ? null : "type : " + type, method == null ? null : "moyen : " + method,
-                        (q == null || q.isBlank()) ? null : "recherche : " + q));
-        ExportTable table = new ExportTable("Historique des paiements", branding.header(from, to), EXPORT_COLUMNS, lines, null);
-        return ExportFile.of(table, format, "paiements");
+                        (q == null || q.isBlank()) ? null : "recherche : " + q, scope));
+        var header = scope == null ? branding.header(from, to) : branding.header(from, to, scope);
+        ExportTable table = new ExportTable("Historique des paiements", header, EXPORT_COLUMNS, lines, null);
+        return ExportFile.of(table, format, driverId == null ? "paiements" : "historique-paiements");
+    }
+
+    // The driver, his e-mail, his vehicle (fleet number and plate) and his latest contract's start date,
+    // one line under the period: what a single driver's own export needs that a multi-driver one does not.
+    private String driverScope(UUID driverId) {
+        DriverRef driver = driverArrears.get(driverId);
+        ContractResponse contract = contracts.ofDriver(driverId).stream().findFirst().orElse(null);
+        List<String> parts = new ArrayList<>();
+        parts.add("Chauffeur : " + driver.fullName());
+        if (driver.email() != null && !driver.email().isBlank()) {
+            parts.add(driver.email());
+        }
+        if (contract != null && contract.vehicleId() != null) {
+            var vehicle = vehicles.get(contract.vehicleId());
+            parts.add("Véhicule " + vehicle.fleetNumber() + " (" + vehicle.plate() + ")");
+        }
+        if (contract != null) {
+            parts.add("Contrat depuis le " + DATE.format(contract.startDate()));
+        }
+        return String.join(" · ", parts);
     }
 
     EntryResponse toResponse(LedgerEntry entry, DriverRef driver) {
