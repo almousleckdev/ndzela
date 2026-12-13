@@ -24,3 +24,8 @@ export function formatDateTime(iso: string): string {
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleString("fr-FR", { timeStyle: "short" });
 }
+
+// "30/09/2026 14:32:07" - with seconds, for a record whose exact moment matters (e.g. the audit log's detail view).
+export function formatDateTimeExact(iso: string): string {
+  return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" });
+}

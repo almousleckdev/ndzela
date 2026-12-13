@@ -72,7 +72,7 @@ function AuditContent() {
         <Toolbar start={(
           <>
             <SearchField label={tab === "STAFF" ? "Rechercher un acteur" : "Rechercher un chauffeur"}
-              placeholder={tab === "STAFF" ? "Rechercher un acteur (email)" : "Nom, téléphone ou e-mail"} value={query.search} onChange={query.setSearch} />
+              placeholder={tab === "STAFF" ? "Rechercher un acteur (email)" : "Nom, téléphone, e-mail ou véhicule (ex. V-020)"} value={query.search} onChange={query.setSearch} />
             <FilterPill label="Action" value={filters.action ?? ""} options={ACTION_OPTIONS} onChange={(value) => query.setFilter("action", value)} />
             <FilterPill label="Cible" value={filters.targetType ?? ""} options={TARGET_OPTIONS} onChange={(value) => query.setFilter("targetType", value)} />
             <DateRangePicker value={range} onChange={query.setRange} />

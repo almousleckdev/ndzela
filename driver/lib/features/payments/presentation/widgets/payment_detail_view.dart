@@ -81,8 +81,9 @@ class PaymentDetailView extends ConsumerWidget {
   String _message() => switch (attempt.status) {
     PaymentStatus.success =>
       'Ce paiement a bien été enregistré sur votre compte.',
-    PaymentStatus.failed =>
-      "L'opérateur n'a pas confirmé ce paiement : aucun loyer n'a été enregistré.",
+    PaymentStatus.failed => attempt.failureReason == null
+        ? "L'opérateur n'a pas confirmé ce paiement : aucun loyer n'a été enregistré."
+        : "L'opérateur n'a pas confirmé ce paiement : ${attempt.failureReason}.",
     PaymentStatus.expired =>
       'Aucune confirmation reçue. Si vous avez été débité, le paiement sera enregistré automatiquement.',
     PaymentStatus.pending => 'En attente de votre validation sur le téléphone.',

@@ -116,6 +116,31 @@ class PvitCallbackTest extends AbstractPvitFlowTest {
     }
 
     @Test
+    void pvitsOwnFailureReasonIsStoredAndShownToTheDriver() throws Exception {
+        String id = startOk();
+        pvitSays(PvitStatus.FAILED, amount(), null, "Solde insuffisant");
+
+        callback(reference(), "PAY1", 200).andExpect(status().isOk());
+
+        assertEquals("Solde insuffisant", failureReason());
+        asDriver("/api/v1/driver/payments/" + id, token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.failureReason").value("Solde insuffisant"));
+    }
+
+    @Test
+    void noInventedReasonWhenPvitGivesNone() throws Exception {
+        String id = startOk();
+        pvitSays(PvitStatus.FAILED, amount(), null, null);
+
+        callback(reference(), "PAY1", 200).andExpect(status().isOk());
+
+        // Nothing invented at this layer in a fixed language: each reader (audit log, driver app)
+        // supplies its own localized default when PVit gave no reason at all.
+        asDriver("/api/v1/driver/payments/" + id, token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.failureReason").doesNotExist());
+    }
+
+    @Test
     void aForgedCallbackWhilePvitStillSaysPendingChangesNothing() throws Exception {
         startOk();
         pvitSays(PvitStatus.PENDING, amount(), null);
@@ -138,7 +163,7 @@ class PvitCallbackTest extends AbstractPvitFlowTest {
     @Test
     void pvitAnsweringForAnotherReferenceIsNeverTrusted() throws Exception {
         startOk();
-        when(pvit.transaction(anyString(), anyString())).thenReturn(new PvitTransaction(PvitStatus.SUCCESS, "SOMEONE-ELSES", amount(), BigDecimal.ONE, "AIRTEL_MONEY"));
+        when(pvit.transaction(anyString(), anyString())).thenReturn(new PvitTransaction(PvitStatus.SUCCESS, "SOMEONE-ELSES", amount(), BigDecimal.ONE, "AIRTEL_MONEY", null));
 
         callback(reference(), "PAY1", 200).andExpect(status().isOk());
 

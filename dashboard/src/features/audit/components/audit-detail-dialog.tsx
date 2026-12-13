@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { CountryFlag } from "@/features/tenancy/components/country-flag";
 import { actionLabel, targetTypeLabel } from "@/features/audit/lib/audit-labels";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTimeExact } from "@/lib/time";
 import type { AuditLog } from "@/features/audit/types";
 
 function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
@@ -17,11 +17,17 @@ function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
+// The backend stores exactly what the provider said, including nothing at all when it gave no
+// reason - this is the one place that decides what to show a French-speaking staff member instead.
+const NO_REASON_GIVEN: Record<string, string> = {
+  DRIVER_PAYMENT_FAILED: "L'opérateur a refusé ou annulé le paiement, sans donner de raison.",
+};
+
 // One audit log row, in full - including the fields the table truncates or omits.
 export function AuditDetailDialog({ log, onClose }: { log: AuditLog; onClose: () => void }) {
-  const detail = log.reason ?? log.details;
+  const detail = log.reason ?? log.details ?? NO_REASON_GIVEN[log.action];
   return (
-    <Dialog isOpen onClose={onClose} title={actionLabel(log.action)} description={formatDateTime(log.createdAt)} className="max-w-lg">
+    <Dialog isOpen onClose={onClose} title={actionLabel(log.action)} description={formatDateTimeExact(log.createdAt)} className="max-w-lg">
       <div className="space-y-5">
         <Rows rows={[
           ["Acteur", log.actor],

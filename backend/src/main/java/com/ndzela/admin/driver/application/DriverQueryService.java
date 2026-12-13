@@ -13,6 +13,7 @@ import com.ndzela.admin.driver.domain.VehicleAssignment;
 import com.ndzela.admin.driver.domain.VehicleAssignmentRepository;
 import com.ndzela.admin.common.exception.ResourceNotFoundException;
 import com.ndzela.admin.vehicle.api.dto.VehicleResponse;
+import com.ndzela.admin.vehicle.application.VehicleQueryService;
 import com.ndzela.admin.vehicle.application.VehicleService;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,6 +46,7 @@ public class DriverQueryService {
     private final ContractService contractService;
     private final DriverFilters filters;
     private final VehicleService vehicleService;
+    private final VehicleQueryService vehicleQueryService;
 
     @Transactional(readOnly = true)
     public PageResponse<DriverResponse> list(DriverStatus status, Boolean onLeave, Boolean late, String q, LocalDate from, LocalDate to, String scope, String sort, int page, int size) {
@@ -56,13 +59,20 @@ public class DriverQueryService {
     }
 
     // The driver ids matching a free-text name/phone/email search, for another feature (the audit
-    // log's Chauffeurs tab) to filter its own records by - never its repository or internals.
+    // log's Chauffeurs tab) to filter its own records by - never its repository or internals. Also
+    // resolves a car number or plate (e.g. "V-020") to every driver who ever had that vehicle, past
+    // or current, so the same search box finds a car's history too.
     @Transactional(readOnly = true)
     public List<UUID> matchingIds(String q) {
         if (q == null || q.isBlank()) {
             return List.of();
         }
-        return drivers.findAll(filters.spec(null, null, null, q), PageRequest.of(0, 500)).map(Driver::getId).toList();
+        Set<UUID> ids = new LinkedHashSet<>(drivers.findAll(filters.spec(null, null, null, q), PageRequest.of(0, 500)).map(Driver::getId).toList());
+        List<UUID> vehicleIds = vehicleQueryService.matchingIds(q);
+        if (!vehicleIds.isEmpty()) {
+            assignments.findAllByVehicleIdIn(vehicleIds).forEach(a -> ids.add(a.getDriverId()));
+        }
+        return List.copyOf(ids);
     }
 
     @Transactional(readOnly = true)

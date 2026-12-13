@@ -18,6 +18,7 @@ class PaymentAttemptDto {
     this.fee,
     this.completedAt,
     this.days = const [],
+    this.failureReason,
   });
 
   factory PaymentAttemptDto.fromJson(Map<String, dynamic> json) =>
@@ -38,6 +39,7 @@ class PaymentAttemptDto {
           for (final item in json['days'] as List<dynamic>? ?? const [])
             PaidDayDto.fromJson(item as Map<String, dynamic>),
         ],
+        failureReason: json['failureReason'] as String?,
       );
 
   final String id;
@@ -53,6 +55,7 @@ class PaymentAttemptDto {
   final String createdAt;
   final String? completedAt;
   final List<PaidDayDto> days;
+  final String? failureReason;
 
   PaymentAttempt toDomain() => PaymentAttempt(
     id: id,
@@ -69,5 +72,6 @@ class PaymentAttemptDto {
         ? null
         : DateTime.parse(completedAt!).toLocal(),
     days: [for (final day in days) day.toDomain(currency)],
+    failureReason: failureReason,
   );
 }

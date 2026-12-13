@@ -69,7 +69,7 @@ public class PvitClient {
                         props.codeUrlStatus(), merchantReference, account)
                 .header("X-Secret", secret).retrieve().body(String.class));
         return new PvitTransaction(PvitStatus.from(json.path("status").asString(null)), json.path("merchant_reference_id").asString(null),
-                decimal(json.path("amount")), decimal(json.path("fees")), json.path("operator").asString(null));
+                decimal(json.path("amount")), decimal(json.path("fees")), json.path("operator").asString(null), json.path("message").asString(null));
     }
 
     public PvitFees fees(String operatorCode, BigDecimal amount) {

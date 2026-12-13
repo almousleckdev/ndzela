@@ -12,7 +12,8 @@ export function AuditRow({ log, isGlobal, onClick }: { log: AuditLog; isGlobal: 
     <button type="button" onClick={onClick} className="flex w-full items-center gap-4 border-b border-line px-4 py-2.5 text-left text-sm hover:bg-slate-50">
       <span className="w-14 shrink-0 whitespace-nowrap tabular-nums text-muted">{formatTime(log.createdAt)}</span>
       <span className="w-48 shrink-0 truncate break-all">{log.actor}</span>
-      <Stack primary={actionLabel(log.action)} secondary={log.details ?? log.reason} />
+      <Stack primary={actionLabel(log.action)} secondary={log.details ?? log.reason}
+        primaryClassName={log.action === "DRIVER_PAYMENT_FAILED" ? "text-red-600" : undefined} />
       <Stack primary={log.target} secondary={targetTypeLabel(log.targetType)} />
       {isGlobal && (
         <span className="w-28 shrink-0">

@@ -20,6 +20,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 // The read side of the fleet: the list, its export and the count per status.
 @Service
@@ -43,6 +44,16 @@ public class VehicleQueryService {
     @Transactional(readOnly = true)
     public List<VehicleResponse> listForExport(VehicleStatus status, String q, LocalDate from, LocalDate to) {
         return vehicles.findAll(filter(status, q).and(dayRanges.within("createdAt", from, to)), PageRequest.of(0, EXPORT_LIMIT, Sort.by("fleetNumber", "id"))).map(VehicleResponse::from).getContent();
+    }
+
+    // Vehicle ids whose fleet number or plate matches q (e.g. "V-020") - for resolving a car-number
+    // search (the Journal d'audit's "Chauffeurs" search) to the vehicle(s) it means.
+    @Transactional(readOnly = true)
+    public List<UUID> matchingIds(String q) {
+        if (q == null || q.isBlank()) {
+            return List.of();
+        }
+        return vehicles.findAll(filter(null, q), PageRequest.of(0, 500)).map(Vehicle::getId).toList();
     }
 
     private static Specification<Vehicle> filter(VehicleStatus status, String q) {

@@ -84,7 +84,10 @@ public class PaymentSettlementService {
             }
             store.complete(id, providerReferenceOf(intent, callbackProviderReference), transaction.amount(), transaction.fees());
         } else if (transaction.status() == PvitStatus.FAILED) {
-            store.markFailed(id, "Refused or cancelled on the phone.");
+            // PVit's own explanation (insufficient balance, cancelled on the phone, a network issue...)
+            // when it gives one, otherwise null - every reader (the audit log, the driver app) supplies
+            // its own localized default rather than this layer inventing one in a fixed language.
+            store.markFailed(id, transaction.message() == null || transaction.message().isBlank() ? null : transaction.message());
         } else {
             expireIfOld(intent);
         }

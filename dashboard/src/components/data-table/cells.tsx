@@ -11,10 +11,10 @@ export function Status({ tone, children }: { tone: Tone; children: React.ReactNo
 }
 
 // Two lines
-export function Stack({ primary, secondary }: { primary: React.ReactNode; secondary?: React.ReactNode }) {
+export function Stack({ primary, secondary, primaryClassName }: { primary: React.ReactNode; secondary?: React.ReactNode; primaryClassName?: string }) {
   return (
     <div className="min-w-0 max-w-[26rem]">
-      <div className="truncate font-medium text-ink">{primary}</div>
+      <div className={cn("truncate font-medium text-ink", primaryClassName)}>{primary}</div>
       {secondary ? <div className="truncate text-xs text-muted">{secondary}</div> : null}
     </div>
   );

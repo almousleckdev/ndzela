@@ -59,8 +59,16 @@ abstract class AbstractPvitFlowTest extends AbstractDriverAppTest {
         return jdbc.queryForObject("select status from payment_intents", String.class);
     }
 
+    protected String failureReason() {
+        return jdbc.queryForObject("select failure_reason from payment_intents", String.class);
+    }
+
     protected void pvitSays(PvitStatus status, BigDecimal paid, String fees) {
-        when(pvit.transaction(anyString(), anyString())).thenAnswer(call -> new PvitTransaction(status, reference(), paid, fees == null ? null : new BigDecimal(fees), "AIRTEL_MONEY"));
+        pvitSays(status, paid, fees, null);
+    }
+
+    protected void pvitSays(PvitStatus status, BigDecimal paid, String fees, String message) {
+        when(pvit.transaction(anyString(), anyString())).thenAnswer(call -> new PvitTransaction(status, reference(), paid, fees == null ? null : new BigDecimal(fees), "AIRTEL_MONEY", message));
     }
 
     protected ResultActions callback(String reference, String transactionId, int code) throws Exception {

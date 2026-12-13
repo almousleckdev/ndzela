@@ -17,6 +17,7 @@ class PaymentAttempt {
     this.fee,
     this.completedAt,
     this.days = const [],
+    this.failureReason,
   });
 
   final String id;
@@ -34,6 +35,10 @@ class PaymentAttempt {
   final String? beneficiary;
   final DateTime createdAt;
   final DateTime? completedAt;
+
+  // The operator's own explanation of a failed attempt (insufficient balance, cancelled on the
+  // phone, a network issue...); null for any other status, or a failed one it gave no reason for.
+  final String? failureReason;
 
   // The rent days this payment settled
   final List<PaidDay> days;

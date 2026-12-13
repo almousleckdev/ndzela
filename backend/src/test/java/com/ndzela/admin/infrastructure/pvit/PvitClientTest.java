@@ -99,7 +99,7 @@ class PvitClientTest {
         server.expect(once(), requestTo(BASE + "/T/status?transactionId=NDZ123&accountOperationCode=ACC_TEST&transactionOperation=PAYMENT")).andExpect(header("X-Secret", "sk_test"))
                 .andRespond(withSuccess("{\"status\":\"SUCCESS\",\"amount\":150,\"fees\":3.5,\"merchant_reference_id\":\"NDZ123\",\"operator\":\"AIRTEL_MONEY\"}", MediaType.APPLICATION_JSON));
         server.expect(once(), requestTo(BASE + "/T/status?transactionId=NDZ456&accountOperationCode=ACC_TEST&transactionOperation=PAYMENT")).andExpect(header("X-Secret", "sk_test"))
-                .andRespond(withSuccess("{\"status\":\"FAILED\",\"amount\":150,\"merchant_reference_id\":\"NDZ456\"}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"status\":\"FAILED\",\"amount\":150,\"merchant_reference_id\":\"NDZ456\",\"message\":\"Solde insuffisant\"}", MediaType.APPLICATION_JSON));
 
         PvitTransaction first = client.transaction("AIRTEL_MONEY", "NDZ123");
         PvitTransaction second = client.transaction("AIRTEL_MONEY", "NDZ456");
@@ -108,8 +108,10 @@ class PvitClientTest {
         assertEquals(0, new BigDecimal("150").compareTo(first.amount()));
         assertEquals(0, new BigDecimal("3.5").compareTo(first.fees()));
         assertEquals("NDZ123", first.merchantReference());
+        assertNull(first.message());
         assertEquals(PvitStatus.FAILED, second.status());
         assertNull(second.fees());
+        assertEquals("Solde insuffisant", second.message());
         server.verify();
     }
 

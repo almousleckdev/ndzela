@@ -31,4 +31,8 @@ public interface VehicleAssignmentRepository extends JpaRepository<VehicleAssign
     List<VehicleAssignment> findAllByDriverIdInAndEndedAtIsNull(Collection<UUID> driverIds);
 
     List<VehicleAssignment> findAllByVehicleIdAndEndedAtIsNotNull(UUID vehicleId);
+
+    // Every driver who ever had one of these vehicles, past or current - for resolving a car-number
+    // search (the Journal d'audit's "Chauffeurs" search) to the drivers it should match.
+    List<VehicleAssignment> findAllByVehicleIdIn(Collection<UUID> vehicleIds);
 }

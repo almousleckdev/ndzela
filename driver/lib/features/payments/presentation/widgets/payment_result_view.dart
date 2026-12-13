@@ -92,6 +92,8 @@ class PaymentResultView extends ConsumerWidget {
     PaymentStatus.success => 'Merci ! Votre paiement a bien été enregistré.',
     PaymentStatus.expired =>
       "Nous n'avons pas reçu de confirmation. Si vous avez été débité, le paiement sera enregistré automatiquement.",
+    PaymentStatus.failed when attempt.failureReason != null =>
+      "L'opérateur n'a pas confirmé le paiement : ${attempt.failureReason}. Aucun montant n'a été enregistré.",
     _ =>
       "L'opérateur n'a pas confirmé le paiement : aucun montant n'a été enregistré. Causes possibles : solde Mobile Money insuffisant, code secret incorrect, demande annulée ou expirée.",
   };
