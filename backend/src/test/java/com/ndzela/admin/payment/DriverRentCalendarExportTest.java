@@ -11,20 +11,24 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// /finance/history/{id}'s export: a driver's own rent calendar, with his details in the header and each day's status.
+// /finance/history/{id}'s export: a driver's own rent calendar, with his details in the header and each day's type, status and motive.
 class DriverRentCalendarExportTest extends AbstractPaymentApiTest {
     @Test
-    void theCalendarShowsEveryDaysOwnStatusWithTheDriverInTheHeader() throws Exception {
+    void theCalendarShowsEveryDaysOwnTypeStatusAndMotiveWithTheDriverInTheHeader() throws Exception {
         LocalDate start = notSunday(LocalDate.now().minusDays(6));
         jdbc.update("update contracts set start_date = ? where driver_id = ?::uuid", start, driver);
         LocalDate halfDay = notSunday(start.plusDays(1));
+        LocalDate stopDay = notSunday(start.plusDays(2));
         postJson("/api/v1/drivers/" + driver + "/incidents",
                 "{\"day\":\"" + halfDay + "\",\"kind\":\"HALF_DAY\",\"cause\":\"OTHER\",\"note\":\"Panne électrique\"}", admin).andExpect(status().isCreated());
+        postJson("/api/v1/drivers/" + driver + "/incidents",
+                "{\"day\":\"" + stopDay + "\",\"kind\":\"STOP\",\"cause\":\"OTHER\",\"note\":\"Véhicule en garage\"}", admin).andExpect(status().isCreated());
 
         var rows = ExportSheets.rows(send(get("/api/v1/payments/accounts/" + driver + "/export"), accountant).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("historique-paiements.xlsx"))));
@@ -32,11 +36,21 @@ class DriverRentCalendarExportTest extends AbstractPaymentApiTest {
         String driverLine = line(rows, "Chauffeur : ");
         assertTrue(driverLine.contains("ATALIB AG Almousleck"), driverLine);
         String vehicleLine = line(rows, "Véhicule : ");
-        assertTrue(vehicleLine.contains("Contrat depuis le"), vehicleLine);
+        assertTrue(vehicleLine.contains("Contrat N°"), vehicleLine);
+        String contractLine = line(rows, "Depuis le ");
+        assertTrue(contractLine.contains("Loyer journalier"), contractLine);
 
-        String halfDayText = DateTimeFormatter.ofPattern("dd/MM/yyyy").format(halfDay);
-        List<String> halfDayRow = rows.stream().filter(r -> !r.isEmpty() && halfDayText.equals(r.get(0))).findFirst().orElseThrow();
-        assertTrue(halfDayRow.get(1).startsWith("Demi-journée"), halfDayRow.toString());
+        DateTimeFormatter dayFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        List<String> halfDayRow = rowOf(rows, dayFormat.format(halfDay));
+        assertEquals("Demi-journée", halfDayRow.get(1));
+        assertTrue(halfDayRow.get(5).contains("Panne électrique"), halfDayRow.toString());
+        assertFalse(halfDayRow.get(6).isBlank(), halfDayRow.toString());
+
+        // A stop waives the day's rent entirely, so it never reaches AccountQueryService's days(): it must still show up here.
+        List<String> stopRow = rowOf(rows, dayFormat.format(stopDay));
+        assertEquals("Arrêt", stopRow.get(1));
+        assertEquals("Loyer annulé", stopRow.get(2));
+        assertTrue(stopRow.get(5).contains("Véhicule en garage"), stopRow.toString());
 
         send(get("/api/v1/payments/accounts/" + driver + "/export"), manager).andExpect(status().isForbidden());
         assertEquals(1, rows("select count(*) from audit_logs where action = 'PAYMENTS_EXPORTED' and target_id = ?", driver));
@@ -44,6 +58,11 @@ class DriverRentCalendarExportTest extends AbstractPaymentApiTest {
 
     private static LocalDate notSunday(LocalDate day) {
         return day.getDayOfWeek() == DayOfWeek.SUNDAY ? day.minusDays(1) : day;
+    }
+
+    private static List<String> rowOf(List<List<String>> rows, String dayText) {
+        return rows.stream().filter(r -> !r.isEmpty() && dayText.equals(r.get(0))).findFirst()
+                .orElseThrow(() -> new AssertionError("No row for day " + dayText));
     }
 
     private static String line(List<List<String>> rows, String prefix) {
