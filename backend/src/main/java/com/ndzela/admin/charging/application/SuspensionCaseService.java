@@ -1,11 +1,13 @@
 package com.ndzela.admin.charging.application;
 
+import com.ndzela.admin.audit.application.AuditService;
 import com.ndzela.admin.charging.api.dto.SuspensionCase;
 import com.ndzela.admin.charging.domain.IdTag;
 import com.ndzela.admin.charging.domain.IdTagRepository;
 import com.ndzela.admin.charging.domain.IdTagStatus;
 import com.ndzela.admin.charging.domain.SuspensionEvidence;
 import com.ndzela.admin.charging.domain.SuspensionEvidenceRepository;
+import com.ndzela.admin.common.exception.ResourceNotFoundException;
 import com.ndzela.admin.common.web.dto.PageResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -29,11 +32,13 @@ import java.util.stream.Stream;
 public class SuspensionCaseService {
     private static final int MAX_SIZE = 100;
     private static final int WINDOW_HOURS = 24;
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final SuspensionEvidenceRepository evidence;
     private final CaseDrivers caseDrivers;
     private final IdTagRepository idTags;
     private final HelperSessionReader helperSessions;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public PageResponse<SuspensionCase> list(int page, int size) {
@@ -42,6 +47,15 @@ public class SuspensionCaseService {
         CaseDrivers.Lookup people = caseDrivers.load(driverIds);
         List<SuspensionCase> items = found.stream().map(e -> toCase(e, people)).toList();
         return new PageResponse<>(items, found.getNumber(), found.getSize(), found.getTotalElements());
+    }
+
+    // A case cleared as noise or already dealt with: the attempt stays refused on the Zella side, only our record of it is removed.
+    @Transactional
+    public void delete(UUID id) {
+        SuspensionEvidence found = evidence.findById(id).orElseThrow(() -> new ResourceNotFoundException("Suspension case not found."));
+        evidence.delete(found);
+        audit.record("SUSPENSION_CASE_DELETED", "SUSPENSION_EVIDENCE", id.toString(), "Cas du " + STAMP.format(found.getOccurredAt()), found.getCountryId(),
+                found.getReceivingRef() == null || found.getReceivingRef().isBlank() ? null : "réf. " + found.getReceivingRef());
     }
 
     private SuspensionCase toCase(SuspensionEvidence e, CaseDrivers.Lookup people) {

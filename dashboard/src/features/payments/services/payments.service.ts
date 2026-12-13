@@ -28,6 +28,7 @@ export const paymentsService = {
   suspensionPatterns: () => apiClient<PatternCase[]>("/charging/suspension-cases/patterns"),
 
   suspensionCases: (page: number, size: number) => apiClient<Page<SuspensionCase>>(`/charging/suspension-cases?${queryString({ page, size })}`),
+  deleteSuspensionCase: (id: string) => apiClient<void>(`/charging/suspension-cases/${id}`, { method: "DELETE" }),
 
   summary: (range?: { from?: string; to?: string }) => apiClient<PaymentSummary>(`/payments/summary?${queryString({ from: range?.from, to: range?.to })}`),
 
