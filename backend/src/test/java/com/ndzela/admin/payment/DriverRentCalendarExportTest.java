@@ -56,6 +56,23 @@ class DriverRentCalendarExportTest extends AbstractPaymentApiTest {
         assertEquals(1, rows("select count(*) from audit_logs where action = 'PAYMENTS_EXPORTED' and target_id = ?", driver));
     }
 
+    @Test
+    void aFromAndToNarrowTheCalendarToThatPeriodAlone() throws Exception {
+        LocalDate start = notSunday(LocalDate.now().minusDays(10));
+        jdbc.update("update contracts set start_date = ? where driver_id = ?::uuid", start, driver);
+        LocalDate from = start.plusDays(3);
+        LocalDate to = start.plusDays(6);
+
+        var rows = ExportSheets.rows(send(get("/api/v1/payments/accounts/" + driver + "/export?from=" + from + "&to=" + to), accountant)
+                .andExpect(status().isOk()));
+
+        DateTimeFormatter dayFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        List<LocalDate> days = rows.stream().filter(r -> !r.isEmpty() && r.get(0).matches("\\d{2}/\\d{2}/\\d{4}")).map(r -> LocalDate.parse(r.get(0), dayFormat)).toList();
+
+        assertFalse(days.isEmpty());
+        assertTrue(days.stream().noneMatch(day -> day.isBefore(from) || day.isAfter(to)), days.toString());
+    }
+
     private static LocalDate notSunday(LocalDate day) {
         return day.getDayOfWeek() == DayOfWeek.SUNDAY ? day.minusDays(1) : day;
     }

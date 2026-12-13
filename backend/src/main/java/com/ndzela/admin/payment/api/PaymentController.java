@@ -84,11 +84,14 @@ public class PaymentController {
         return accountQueries.account(driverId);
     }
 
-    // The driver's whole rent calendar (paid, unpaid, half-day, stop, rescheduled, cancelled): /finance/history/{id}'s export
+    // The driver's rent calendar (paid, unpaid, half-day, stop, rescheduled, cancelled): /finance/history/{id}'s export.
+    // No from/to: his whole history.
     @GetMapping("/api/v1/payments/accounts/{driverId}/export")
     @PreAuthorize("hasAuthority('payments:export')")
-    public ResponseEntity<byte[]> exportCalendar(@PathVariable UUID driverId, @RequestParam(defaultValue = "XLSX") ExportFormat format) {
-        return calendarExports.export(driverId, format).response();
+    public ResponseEntity<byte[]> exportCalendar(@PathVariable UUID driverId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(defaultValue = "XLSX") ExportFormat format) {
+        return calendarExports.export(driverId, from, to, format).response();
     }
 
     @GetMapping("/api/v1/payments/contracts/{contractId}/summary")

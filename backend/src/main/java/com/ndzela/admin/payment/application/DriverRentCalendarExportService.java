@@ -66,7 +66,7 @@ public class DriverRentCalendarExportService {
     private final AuditService audit;
 
     @Transactional
-    public ExportFile export(UUID driverId, ExportFormat format) {
+    public ExportFile export(UUID driverId, LocalDate from, LocalDate to, ExportFormat format) {
         DriverRef driver = driverArrears.get(driverId);
         var account = accounts.account(driverId);
         ContractResponse contract = contracts.ofDriver(driverId).stream().findFirst().orElse(null);
@@ -90,15 +90,19 @@ public class DriverRentCalendarExportService {
         for (CancelledDayResponse cancelled : cancelledDays.list(driverId)) {
             rows.add(cancelledRow(cancelled));
         }
-        rows.sort(Comparator.comparing(Row::day));
+        rows = rows.stream().filter(r -> inRange(r.day(), from, to)).sorted(Comparator.comparing(Row::day)).toList();
 
         List<List<Object>> lines = rows.stream().map(Row::cells).toList();
         List<RowStatus> rowStatus = rows.stream().map(Row::status).toList();
         audit.record("PAYMENTS_EXPORTED", "DRIVER", driverId.toString(), driver.fullName(), driver.countryId(),
                 ExportAuditDetail.describe(format, lines.size(), "calendrier de " + driver.fullName()));
-        var header = branding.header(null, null, driverDetail(driver, contract));
+        var header = branding.header(from, to, driverDetail(driver, contract));
         ExportTable table = new ExportTable("Historique des paiements", header, COLUMNS, lines, null, rowStatus);
         return ExportFile.of(table, format, "historique-paiements");
+    }
+
+    private static boolean inRange(LocalDate day, LocalDate from, LocalDate to) {
+        return (from == null || !day.isBefore(from)) && (to == null || !day.isAfter(to));
     }
 
     private List<String> driverDetail(DriverRef driver, ContractResponse contract) {
