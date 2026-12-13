@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 // A bordered, banded table under an amber title (like the drivers list), landscape when it is wide, header repeated on every page, "Page x / y" at the foot.
 final class PdfTableWriter {
@@ -38,11 +39,17 @@ final class PdfTableWriter {
     private static final Font BRAND = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20, INK);
     private static final float LOGO_SIZE = 52;
     private static final Font SUBTITLE = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, MUTED);
+    private static final Font DETAIL = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, INK);
     private static final Font HEAD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
     private static final Font BODY = FontFactory.getFont(FontFactory.HELVETICA, 8, INK);
     private static final Font BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, INK);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final int WIDE = 6;
+    // A light tint per row status, close to the dashboard's own status colors
+    private static final Map<RowStatus, Color> STATUS_FILL = Map.of(
+            RowStatus.PAID, Color.decode("#D1FAE5"), RowStatus.LATE, Color.decode("#FEF3C7"), RowStatus.UNPAID, Color.decode("#FEE2E2"),
+            RowStatus.HALF, Color.decode("#DBEAFE"), RowStatus.STOP, Color.decode("#E2E8F0"), RowStatus.RESCHEDULED, Color.decode("#EDE9FE"),
+            RowStatus.CANCELLED, Color.decode("#E5E7EB"));
 
     private PdfTableWriter() {}
 
@@ -60,6 +67,11 @@ final class PdfTableWriter {
             spacer.setLeading(6);
             document.add(spacer);
             document.add(title(table.title()));
+            for (String line : table.header().detail()) {
+                Paragraph p = new Paragraph(line, DETAIL);
+                p.setSpacingBefore(6);
+                document.add(p);
+            }
             Paragraph info = new Paragraph(table.info(), SUBTITLE);
             info.setSpacingBefore(6);
             info.setSpacingAfter(10);
@@ -114,8 +126,10 @@ final class PdfTableWriter {
         for (ExportColumn column : columns) {
             grid.addCell(cell(column.header(), HEAD, Element.ALIGN_CENTER, INK));
         }
+        List<RowStatus> rowStatus = table.rowStatus();
         for (int i = 0; i < table.rows().size(); i++) {
-            row(grid, columns, table.rows().get(i), BODY, i % 2 == 1 ? BAND : null);
+            Color fill = rowStatus == null ? (i % 2 == 1 ? BAND : null) : STATUS_FILL.get(rowStatus.get(i));
+            row(grid, columns, table.rows().get(i), BODY, fill);
         }
         if (table.totals() != null) {
             totals(grid, table, columns);

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/export-menu";
 import { KpiBand, Page, PageHead, Panel, type Kpi } from "@/components/layout/page";
 import { useAsync } from "@/hooks/use-async";
 import { formatFcfa } from "@/lib/money";
 import { RequirePermission } from "@/features/access/components/require-permission";
+import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { TransactionsTab } from "@/features/payments/components/transactions-tab";
 import { LEVEL_LABELS } from "@/features/payments/lib/payment-labels";
@@ -14,6 +16,7 @@ import { paymentsService } from "@/features/payments/services/payments.service";
 
 // One driver's payments: where he stands, then every payment he made, with the failed attempts one click away
 function Content({ driverId }: { driverId: string }) {
+  const { can } = usePermissions();
   const account = useAsync(() => paymentsService.account(driverId), [driverId]);
   const a = account.data;
   const kpis: Kpi[] = [
@@ -33,6 +36,9 @@ function Content({ driverId }: { driverId: string }) {
           <>
             <Link href="/finance/history"><Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" /> Historique</Button></Link>
             <Link href={`/drivers/${driverId}`}><Button variant="outline">Profil du chauffeur</Button></Link>
+            {can(PERMISSIONS.PAYMENTS_EXPORT) && (
+              <ExportMenu path={(format) => paymentsService.calendarExportPath(driverId, format)} filename="historique-paiements" failure="Impossible d'exporter l'historique." />
+            )}
           </>
         )}
       />

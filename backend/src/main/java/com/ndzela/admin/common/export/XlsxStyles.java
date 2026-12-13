@@ -26,15 +26,28 @@ final class XlsxStyles {
     final CellStyle brand;
     final CellStyle title;
     final CellStyle subtitle;
+    final CellStyle detail;
     final CellStyle header;
+    // A light tint per row status, close to the dashboard's own status colors
+    private static final Map<RowStatus, byte[]> STATUS_FILL = Map.of(
+            RowStatus.PAID, new byte[]{(byte) 0xD1, (byte) 0xFA, (byte) 0xE5},
+            RowStatus.LATE, new byte[]{(byte) 0xFE, (byte) 0xF3, (byte) 0xC7},
+            RowStatus.UNPAID, new byte[]{(byte) 0xFE, (byte) 0xE2, (byte) 0xE2},
+            RowStatus.HALF, new byte[]{(byte) 0xDB, (byte) 0xEA, (byte) 0xFE},
+            RowStatus.STOP, new byte[]{(byte) 0xE2, (byte) 0xE8, (byte) 0xF0},
+            RowStatus.RESCHEDULED, new byte[]{(byte) 0xED, (byte) 0xE9, (byte) 0xFE},
+            RowStatus.CANCELLED, new byte[]{(byte) 0xE5, (byte) 0xE7, (byte) 0xEB});
+
     final Map<ExportKind, CellStyle> plain = new EnumMap<>(ExportKind.class);
     final Map<ExportKind, CellStyle> banded = new EnumMap<>(ExportKind.class);
     final Map<ExportKind, CellStyle> totals = new EnumMap<>(ExportKind.class);
+    final Map<RowStatus, Map<ExportKind, CellStyle>> status = new EnumMap<>(RowStatus.class);
 
     XlsxStyles(XSSFWorkbook book) {
         brand = style(book, font(book, 20, true, INK), null, HorizontalAlignment.LEFT, null);
         title = style(book, font(book, 14, true, INK), AMBER, HorizontalAlignment.CENTER, null);
         subtitle = style(book, font(book, 10, false, MUTED), null, HorizontalAlignment.LEFT, null);
+        detail = style(book, font(book, 11, false, INK), null, HorizontalAlignment.LEFT, null);
         header = style(book, font(book, 10, true, new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF}), INK, HorizontalAlignment.CENTER, null);
         header.setWrapText(true);
         DataFormat formats = book.createDataFormat();
@@ -50,11 +63,19 @@ final class XlsxStyles {
             plain.put(kind, body(book, formats, format, align, null, false));
             banded.put(kind, body(book, formats, format, align, BAND, false));
             totals.put(kind, body(book, formats, format, align, AMBER, true));
+            for (var entry : STATUS_FILL.entrySet()) {
+                status.computeIfAbsent(entry.getKey(), k -> new EnumMap<>(ExportKind.class)).put(kind, body(book, formats, format, align, entry.getValue(), false));
+            }
         }
     }
 
     Map<ExportKind, CellStyle> body(boolean band) {
         return band ? banded : plain;
+    }
+
+    // The row's own status color when it has one, otherwise the usual alternating band
+    Map<ExportKind, CellStyle> body(RowStatus rowStatus, boolean band) {
+        return rowStatus == null ? body(band) : status.get(rowStatus);
     }
 
     private static CellStyle body(XSSFWorkbook book, DataFormat formats, String format, HorizontalAlignment align, byte[] fill, boolean bold) {

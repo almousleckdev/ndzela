@@ -3,7 +3,12 @@ package com.ndzela.admin.common.export;
 import java.util.List;
 
 // A table ready to be written as a spreadsheet or a PDF. Cells are String, Number (numbers stay numbers in Excel), LocalDate or null.
-public record ExportTable(String title, ExportHeader header, List<ExportColumn> columns, List<List<Object>> rows, List<Object> totals) {
+// rowStatus, when given, is one tag per row that colors that row instead of the usual alternating band; null (every export
+// but a driver's day-by-day calendar) keeps the plain banded look.
+public record ExportTable(String title, ExportHeader header, List<ExportColumn> columns, List<List<Object>> rows, List<Object> totals, List<RowStatus> rowStatus) {
+    public ExportTable(String title, ExportHeader header, List<ExportColumn> columns, List<List<Object>> rows, List<Object> totals) {
+        this(title, header, columns, rows, totals, null);
+    }
 
     /** "Période : ... · Exporté le ... · 12 lignes" */
     public String info() {

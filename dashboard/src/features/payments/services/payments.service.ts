@@ -46,6 +46,8 @@ export const paymentsService = {
   rescheduleDays: (driverId: string, days: string[], reason: string) => apiClient<RescheduledDay[]>(`/payments/accounts/${driverId}/rescheduled-days`, { method: "POST", body: { days, reason } }),
   undoReschedule: (driverId: string, id: string) => apiClient<RescheduledDay[]>(`/payments/accounts/${driverId}/rescheduled-days/${id}`, { method: "DELETE" }),
   account: (driverId: string) => apiClient<AccountDetail>(`/payments/accounts/${driverId}`),
+  // His whole rent calendar, day by day: paid, unpaid, half-day, stop, rescheduled, cancelled (/finance/history/{id})
+  calendarExportPath: (driverId: string, format: ExportFormat) => `/payments/accounts/${driverId}/export?${queryString({ format })}`,
 
   contractSummary: (contractId: string) => apiClient<ContractPaymentSummary>(`/payments/contracts/${contractId}/summary`),
 

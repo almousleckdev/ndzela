@@ -15,3 +15,7 @@
 **Consequences.** (+) Files open clean in Excel and print well; amounts can be summed. (-) A new dependency (POI, about 10 MB with its transitive jars). The whole file is built in memory, which is why the limit stays at 10 000 rows.
 
 **Alternatives considered.** Keeping CSV and tuning it (no widths, no styles, no totals formatting: rejected). fastexcel (smaller, but no frozen panes or print setup).
+
+## Amendment (2026-12-13): a single entity's own header lines, and a color per row status
+
+`/finance/history/{id}`'s export (`GET /payments/accounts/{driverId}/export`, `DriverRentCalendarExportService`) is the first export about one record, not a filtered table: a driver's whole rent calendar, one row a day. Cramming his name, e-mail, vehicle and contract start date onto the one dates/export-time line made it unreadable. `ExportHeader` gained an optional `detail` (a list of its own lines, shown above the dates line; empty for every other export, which keeps their layout pixel-identical) and `ExportTable` an optional `rowStatus` (one `RowStatus` tag a row — `PAID`, `LATE`, `UNPAID`, `HALF`, `STOP`, `RESCHEDULED`, `CANCELLED` — colored instead of the usual alternating band; `null` keeps the plain banded look). Both writers fall back to the pre-amendment layout when these are absent, so no other export changed.

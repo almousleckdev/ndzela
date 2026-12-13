@@ -14,6 +14,7 @@ import com.ndzela.admin.payment.api.dto.WaiverRequest;
 import com.ndzela.admin.payment.api.dto.OperatorResponse;
 import com.ndzela.admin.payment.application.AccountExportService;
 import com.ndzela.admin.payment.application.AccountQueryService;
+import com.ndzela.admin.payment.application.DriverRentCalendarExportService;
 import com.ndzela.admin.payment.application.PaymentOperatorService;
 import com.ndzela.admin.payment.application.PaymentQueryService;
 import com.ndzela.admin.payment.application.PaymentReceiptService;
@@ -51,6 +52,7 @@ public class PaymentController {
     private final PaymentQueryService queries;
     private final AccountQueryService accountQueries;
     private final AccountExportService accountExports;
+    private final DriverRentCalendarExportService calendarExports;
     private final PaymentOperatorService operators;
     private final PaymentReceiptService receipts;
 
@@ -80,6 +82,13 @@ public class PaymentController {
     @PreAuthorize("hasAuthority('payments:read')")
     public AccountDetail account(@PathVariable UUID driverId) {
         return accountQueries.account(driverId);
+    }
+
+    // The driver's whole rent calendar (paid, unpaid, half-day, stop, rescheduled, cancelled): /finance/history/{id}'s export
+    @GetMapping("/api/v1/payments/accounts/{driverId}/export")
+    @PreAuthorize("hasAuthority('payments:export')")
+    public ResponseEntity<byte[]> exportCalendar(@PathVariable UUID driverId, @RequestParam(defaultValue = "XLSX") ExportFormat format) {
+        return calendarExports.export(driverId, format).response();
     }
 
     @GetMapping("/api/v1/payments/contracts/{contractId}/summary")

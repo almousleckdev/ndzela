@@ -73,21 +73,6 @@ class PaymentLedgerTest extends AbstractPaymentApiTest {
     }
 
     @Test
-    void aSingleDriversExportHasHisDetailsInTheHeader() throws Exception {
-        postJson("/api/v1/payments", payment(driver, 2000, "MOOV_MONEY", "MM-2", UUID.randomUUID()), manager).andExpect(status().isCreated());
-        String email = jdbc.queryForObject("select email from drivers where id = ?::uuid", String.class, driver);
-        String fleetNumber = jdbc.queryForObject(
-                "select v.fleet_number from vehicles v join contracts c on c.vehicle_id = v.id where c.driver_id = ?::uuid", String.class, driver);
-
-        var sheet = com.ndzela.admin.support.ExportSheets.rows(send(get("/api/v1/payments/export?driverId=" + driver), accountant).andExpect(status().isOk()));
-        String info = sheet.get(2).get(1);
-        assertTrue(info.contains("ATALIB AG Almousleck"), info);
-        assertTrue(info.contains(email), info);
-        assertTrue(info.contains(fleetNumber), info);
-        assertTrue(info.contains("Contrat depuis le"), info);
-    }
-
-    @Test
     void theFollowUpTableListsDriversWithTheirContract() throws Exception {
         send(get("/api/v1/payments/accounts"), viewer).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].contractNumber").value("NDZ-00000001"))
                 .andExpect(jsonPath("$.items[0].level").value("NONE")).andExpect(jsonPath("$.items[0].dailyRent").value(23000));

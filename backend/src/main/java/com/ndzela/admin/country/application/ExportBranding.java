@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 // The top of every export: the country's brand (name and logo), the dates covered, and the export time in the country's own time zone
 @Component
@@ -35,6 +36,12 @@ public class ExportBranding {
     public ExportHeader header(LocalDate from, LocalDate to, String scope) {
         ExportHeader base = header(from, to);
         return new ExportHeader(base.brand(), base.logo(), base.period() + " · " + scope, base.exportedAt());
+    }
+
+    // The same, with its own extra lines above the dates (a single driver's name, e-mail, vehicle...)
+    public ExportHeader header(LocalDate from, LocalDate to, List<String> detail) {
+        ExportHeader base = header(from, to);
+        return new ExportHeader(base.brand(), base.logo(), base.period(), base.exportedAt(), detail);
     }
 
     // The day a moment falls on in the country's time zone (a recharge at 00:30 in Libreville is not yesterday's)
