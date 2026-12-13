@@ -115,7 +115,14 @@ class DayIncidentApiTest extends AbstractDriverTest {
     @Test
     void aHalfDayCanBeGrantedOnTheContractsOwnStartDayWhenItBillsItsStartDay() throws Exception {
         String other = id(createDriver(manager, DriverJson.create(newVehicle(manager), newCenter(manager, "NDZELA2"))).andExpect(status().isCreated()));
+        // Never a Sunday: Sunday is never billable (DAY_NOT_BILLABLE) whatever startDayBillable is,
+        // which is a different rule than the one this test means to exercise. The contract itself
+        // was just created with today's real date, so it is moved to match when today is a Sunday.
         LocalDate startDate = LocalDate.now(ZONE);
+        if (startDate.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            startDate = startDate.plusDays(1);
+            jdbc.update("update contracts set start_date = ? where driver_id = ?::uuid", startDate, other);
+        }
 
         declareFor(other, startDate, "HALF_DAY", "OTHER", null, "Contrat signé tard").andExpect(status().isCreated());
         assertEquals(1, rows("select count(*) from day_incidents where driver_id = ?::uuid", other));
