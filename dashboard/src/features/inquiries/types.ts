@@ -2,7 +2,7 @@ export type ApplicationStatus = "NEW" | "CONTACTED" | "ACCEPTED" | "REJECTED";
 export type MessageStatus = "NEW" | "HANDLED";
 // SENT: the mail service accepted it. UNVERIFIED: sent before failures were reported.
 export type EmailStatus = "NONE" | "SENT" | "FAILED" | "NO_EMAIL" | "UNVERIFIED";
-export type ApplicationFileKind = "photo" | "licence" | "id" | "address-proof" | "seeg-receipt";
+export type ApplicationFileKind = "photo" | "licence" | "id" | "address-proof" | "seeg-receipt" | "cv";
 
 // A driver application sent from the public website.
 export interface Application {
@@ -18,6 +18,7 @@ export interface Application {
   message: string | null;
   hasAddressProof: boolean;
   hasSeegReceipt: boolean;
+  hasCv: boolean;
   drivingExperienceYears: number | null;
   status: ApplicationStatus;
   staffNote: string | null;

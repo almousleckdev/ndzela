@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +18,7 @@ import { PersonalStep } from "@/features/drivers/components/steps/personal-step"
 import { ContractStep } from "@/features/drivers/components/steps/contract-step";
 import { TrainingStep } from "@/features/drivers/components/steps/training-step";
 import { PasswordDialog } from "@/features/drivers/components/password-dialog";
+import { loadApplicationPrefill } from "@/features/drivers/lib/application-prefill";
 import { EMPTY_DRIVER, NO_UPLOADS, toRequestBody, valuesFromDriver, type PhoneCodes, type UploadKey, type Uploads } from "@/features/drivers/lib/driver-form";
 import { driverSchema, type DriverFormValues } from "@/features/drivers/schemas/driver";
 import { driversService } from "@/features/drivers/services/drivers.service";
@@ -38,9 +39,10 @@ interface DriverWizardFormProps {
   countries: Country[] | null;
   centers: TrainingCenter[];
   vehicles: Vehicle[] | null;
+  fromApplicationId?: string | null;
 }
 
-export function DriverWizardForm({ driver, countries, centers, vehicles }: DriverWizardFormProps) {
+export function DriverWizardForm({ driver, countries, centers, vehicles, fromApplicationId }: DriverWizardFormProps) {
   const router = useRouter();
   const { addToast } = useToast();
   const { can } = usePermissions();
@@ -74,6 +76,18 @@ export function DriverWizardForm({ driver, countries, centers, vehicles }: Drive
   };
 
   const form = useForm<DriverFormValues>({ resolver: zodResolver(driverSchema), defaultValues: initial?.values ?? EMPTY_DRIVER });
+
+  // Pre-fills the wizard from an accepted candidature: its fields and documents, so staff don't re-type or re-upload them.
+  useEffect(() => {
+    if (!fromApplicationId) return;
+    loadApplicationPrefill(fromApplicationId, knownCodes).then(({ values, uploads: filled, phoneCode }) => {
+      form.reset(values);
+      setUploads((current) => ({ ...current, ...filled }));
+      if (phoneCode) setCodeChoice((c) => ({ ...c, primary: phoneCode }));
+    }).catch(() => addToast({ title: "Erreur", description: "Impossible de charger les informations de la candidature.", type: "error" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromApplicationId]);
+
   const selectedVehicleId = form.watch("vehicleId");
   const selectedVehicle = vehicles?.find((candidate) => candidate.id === selectedVehicleId) ?? driver?.vehicle ?? null;
   const mayUpdateContract = Boolean(driver?.contract) && can(PERMISSIONS.CONTRACTS_UPDATE);

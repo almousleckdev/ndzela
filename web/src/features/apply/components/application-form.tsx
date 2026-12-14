@@ -10,12 +10,12 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { submitToApi, SubmitError } from "@/lib/api";
 import { applicationSchema, birthDateBounds, DOCUMENT_TYPES, fileProblem, IMAGE_TYPES, MIN_EXPERIENCE, type ApplicationValues } from "@/features/apply/schema";
 
-type FileKey = "photo" | "licence" | "id" | "addressProof" | "seegReceipt";
+type FileKey = "photo" | "licence" | "id" | "addressProof" | "seegReceipt" | "cv";
 type Files = Record<FileKey, File | null>;
 
 const EMPTY: ApplicationValues = { firstName: "", lastName: "", phone: "", email: "", birthDate: "", drivingExperienceYears: "", city: "", address: "", licenceNumber: "", message: "", consent: false, website: "" };
-const NO_FILES: Files = { photo: null, licence: null, id: null, addressProof: null, seegReceipt: null };
-const REQUIRED: FileKey[] = ["photo", "licence", "id", "seegReceipt"];
+const NO_FILES: Files = { photo: null, licence: null, id: null, addressProof: null, seegReceipt: null, cv: null };
+const REQUIRED: FileKey[] = ["photo", "licence", "id", "seegReceipt", "addressProof", "cv"];
 
 const subscribeNever = () => () => {};
 let cachedBounds: { min: string; max: string } | undefined;
@@ -83,9 +83,9 @@ export function ApplicationForm() {
           <InputField label="Téléphone" required type="tel" autoComplete="tel" hint="Nous vous appelons sur ce numéro." error={errors.phone?.message} {...register("phone")} />
           <InputField label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
           <InputField label="Date de naissance" required type="date" autoComplete="bday" hint="Entre 30 et 55 ans." min={birthBounds?.min} max={birthBounds?.max} error={errors.birthDate?.message} {...register("birthDate")} />
-          <InputField label="Ville" autoComplete="address-level2" error={errors.city?.message} {...register("city")} />
+          <InputField label="Ville" required autoComplete="address-level2" error={errors.city?.message} {...register("city")} />
         </div>
-        <InputField label="Adresse" autoComplete="street-address" error={errors.address?.message} {...register("address")} />
+        <InputField label="Adresse" required autoComplete="street-address" error={errors.address?.message} {...register("address")} />
       </Section>
 
       <Section title="Votre permis de conduire">
@@ -101,12 +101,13 @@ export function ApplicationForm() {
           <FileField label="Permis de conduire" required accept={DOCUMENT_TYPES.join(",")} file={files.licence} error={fileErrors.licence} onChange={pick("licence", DOCUMENT_TYPES)} />
           <FileField label="Pièce d'identité" required accept={DOCUMENT_TYPES.join(",")} file={files.id} error={fileErrors.id} onChange={pick("id", DOCUMENT_TYPES)} hint="Carte nationale d'identité ou passeport." />
           <FileField label="Quittance SEEG" required accept={DOCUMENT_TYPES.join(",")} file={files.seegReceipt} error={fileErrors.seegReceipt} onChange={pick("seegReceipt", DOCUMENT_TYPES)} hint="Votre dernière quittance d'eau ou d'électricité." />
-          <FileField label="Casier judiciaire" accept={DOCUMENT_TYPES.join(",")} file={files.addressProof} error={fileErrors.addressProof} onChange={pick("addressProof", DOCUMENT_TYPES)} hint="Extrait de casier judiciaire. Facultatif." />
+          <FileField label="Casier judiciaire" required accept={DOCUMENT_TYPES.join(",")} file={files.addressProof} error={fileErrors.addressProof} onChange={pick("addressProof", DOCUMENT_TYPES)} hint="Extrait de casier judiciaire." />
+          <FileField label="CV" required accept={DOCUMENT_TYPES.join(",")} file={files.cv} error={fileErrors.cv} onChange={pick("cv", DOCUMENT_TYPES)} hint="Votre curriculum vitae." />
         </div>
       </Section>
 
       <Section title="Un mot pour nous">
-        <TextareaField label="Message" hint="Votre expérience de conduite, vos disponibilités, vos questions." error={errors.message?.message} {...register("message")} />
+        <TextareaField label="Message" required hint="Votre expérience de conduite, vos disponibilités, vos questions." error={errors.message?.message} {...register("message")} />
       </Section>
 
       <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden><label>Site web<input tabIndex={-1} autoComplete="off" {...register("website")} /></label></div>

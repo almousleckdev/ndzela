@@ -34,9 +34,11 @@ public class ApplicationDecisionService {
         ApplicationStatus status = request.status();
         DriverApplication application = application(id);
         String message = decides(status) ? Strings.blankToNull(request.candidateMessage()) : null;
-        OffsetDateTime interviewAt = status == ApplicationStatus.ACCEPTED ? request.interviewAt() : null;
+        // CONTACTED schedules the interview; ACCEPTED/REJECTED are the final decision and keep whatever interview date was already set.
+        OffsetDateTime interviewAt = status == ApplicationStatus.CONTACTED ? request.interviewAt()
+                : status == ApplicationStatus.NEW ? null : application.getInterviewAt();
         boolean changed = status != application.getStatus() || !Objects.equals(message, application.getCandidateMessage()) || !sameMinute(interviewAt, application.getInterviewAt());
-        if (status == ApplicationStatus.ACCEPTED && (interviewAt == null || (changed && interviewAt.isBefore(OffsetDateTime.now())))) {
+        if (status == ApplicationStatus.CONTACTED && (interviewAt == null || (changed && interviewAt.isBefore(OffsetDateTime.now())))) {
             throw new BusinessRuleViolationException("INTERVIEW_DATE_REQUIRED", "Choose a future date and time for the interview.");
         }
         if (status == ApplicationStatus.REJECTED && message == null) {
@@ -86,7 +88,7 @@ public class ApplicationDecisionService {
     }
 
     private static boolean decides(ApplicationStatus status) {
-        return status == ApplicationStatus.ACCEPTED || status == ApplicationStatus.REJECTED;
+        return status == ApplicationStatus.CONTACTED || status == ApplicationStatus.ACCEPTED || status == ApplicationStatus.REJECTED;
     }
 
     // The form edits the interview to the minute

@@ -30,11 +30,13 @@ public class ApplicationNotifier {
     public boolean send(DriverApplication application) {
         Country country = countries.findById(application.getCountryId()).orElseThrow();
         CountryBrand brand = CountryBrand.ofCountry(country.getCode());
-        boolean accepted = application.getStatus() == ApplicationStatus.ACCEPTED;
-        String when = accepted ? WHEN.format(application.getInterviewAt().atZoneSameInstant(ZoneId.of(country.getTimezone()))) : "";
+        ApplicationStatus status = application.getStatus();
+        boolean contacted = status == ApplicationStatus.CONTACTED;
+        boolean accepted = status == ApplicationStatus.ACCEPTED;
+        String when = contacted && application.getInterviewAt() != null ? WHEN.format(application.getInterviewAt().atZoneSameInstant(ZoneId.of(country.getTimezone()))) : "";
         try {
             email.deliverHtmlEmail(application.getEmail(), brand.name() + " : votre candidature", "application-decision-email",
-                    Map.of("name", application.getFirstName(), "accepted", accepted, "when", when, "message", application.getCandidateMessage() == null ? "" : application.getCandidateMessage(),
+                    Map.of("name", application.getFirstName(), "contacted", contacted, "accepted", accepted, "when", when, "message", application.getCandidateMessage() == null ? "" : application.getCandidateMessage(),
                             "brand", brand.name(), "company", brand.company(), "color", brand.accentHex(), "logo", brand.logoDataUri()));
             return true;
         } catch (RuntimeException e) {

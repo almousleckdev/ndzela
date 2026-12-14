@@ -21,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -36,8 +37,9 @@ public class InquiryController {
     @GetMapping("/applications")
     @PreAuthorize("hasAuthority('inquiries:read')")
     public PageResponse<ApplicationResponse> applications(@RequestParam(required = false) ApplicationStatus status, @RequestParam(required = false) String q,
+                                                          @RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to,
                                                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return inquiries.listApplications(status, q, page, size);
+        return inquiries.listApplications(status, q, from, to, page, size);
     }
 
     @GetMapping("/applications/counts")

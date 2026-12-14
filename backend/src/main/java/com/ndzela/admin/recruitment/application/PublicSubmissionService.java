@@ -52,8 +52,8 @@ public class PublicSubmissionService {
         if (isRobot(request.website())) {
             return;
         }
-        if (missing(uploads.photo()) || missing(uploads.licence()) || missing(uploads.id()) || missing(uploads.seegReceipt())) {
-            throw new BusinessRuleViolationException("DOCUMENTS_REQUIRED", "The photo, the driving licence, the identity document and the SEEG receipt are required.");
+        if (missing(uploads.photo()) || missing(uploads.licence()) || missing(uploads.id()) || missing(uploads.seegReceipt()) || missing(uploads.addressProof()) || missing(uploads.cv())) {
+            throw new BusinessRuleViolationException("DOCUMENTS_REQUIRED", "The photo, the driving licence, the identity document, the SEEG receipt, the criminal record and the CV are required.");
         }
         requireEligible(request);
         limiter.check("public-application", visitor, props.publicSite().maxSubmissionsPerHour(), SUBMISSION_WINDOW);
@@ -63,10 +63,11 @@ public class PublicSubmissionService {
             String photo = keep(stored, storage.save(uploads.photo(), true, countryCode));
             String licence = keep(stored, storage.save(uploads.licence(), false, countryCode));
             String id = keep(stored, storage.save(uploads.id(), false, countryCode));
-            String proof = missing(uploads.addressProof()) ? null : keep(stored, storage.save(uploads.addressProof(), false, countryCode));
+            String proof = keep(stored, storage.save(uploads.addressProof(), false, countryCode));
             String seeg = keep(stored, storage.save(uploads.seegReceipt(), false, countryCode));
+            String cv = keep(stored, storage.save(uploads.cv(), false, countryCode));
             TenantHolder.callAs(country(), () -> {
-                store.saveApplication(request, photo, licence, id, proof, seeg);
+                store.saveApplication(request, photo, licence, id, proof, seeg, cv);
                 return null;
             });
         } catch (RuntimeException e) {

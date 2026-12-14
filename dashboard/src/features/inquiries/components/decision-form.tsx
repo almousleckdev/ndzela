@@ -28,17 +28,17 @@ export function DecisionForm({ application, saving, serverError, onSave, childre
   const [status, setStatus] = useState<ApplicationStatus>(application.status);
   const [note, setNote] = useState(application.staffNote ?? "");
   const [interview, setInterview] = useState(application.interviewAt ? toLocalInput(application.interviewAt) : "");
-  const [messages, setMessages] = useState({ ACCEPTED: saved("ACCEPTED"), REJECTED: saved("REJECTED") });
+  const [messages, setMessages] = useState({ CONTACTED: saved("CONTACTED"), ACCEPTED: saved("ACCEPTED"), REJECTED: saved("REJECTED") });
   const [error, setError] = useState<string>();
 
-  const message = status === "ACCEPTED" || status === "REJECTED" ? messages[status] : "";
-  const interviewAt = status === "ACCEPTED" && interview ? new Date(interview).toISOString() : undefined;
+  const message = status === "CONTACTED" || status === "ACCEPTED" || status === "REJECTED" ? messages[status] : "";
+  const interviewAt = status === "CONTACTED" && interview ? new Date(interview).toISOString() : undefined;
   const decision: ApplicationDecision = { status, note, interviewAt, candidateMessage: decides(status) ? message : undefined };
   const changed = changesAnswer(application, decision);
   const sendsEmail = changed && application.email !== null;
 
   const submit = () => {
-    if (status === "ACCEPTED" && (!interviewAt || (changed && new Date(interviewAt) <= new Date()))) return setError("Choisissez une date et une heure d'entretien à venir.");
+    if (status === "CONTACTED" && (!interviewAt || (changed && new Date(interviewAt) <= new Date()))) return setError("Choisissez une date et une heure d'entretien à venir.");
     if (status === "REJECTED" && !message.trim()) return setError("Indiquez le motif du refus : le candidat le lira.");
     onSave(decision, sendsEmail);
   };
@@ -46,7 +46,7 @@ export function DecisionForm({ application, saving, serverError, onSave, childre
   return (
     <div className="space-y-4 border-t border-slate-200 pt-4">
       <SelectField label="Suivi" options={STATUS_OPTIONS} value={status} onChange={(event) => { setStatus(event.target.value as ApplicationStatus); setError(undefined); }} />
-      {(status === "ACCEPTED" || status === "REJECTED") && (
+      {(status === "CONTACTED" || status === "ACCEPTED" || status === "REJECTED") && (
         <>
           <DecisionFields status={status} interview={interview} onInterview={(next) => { setInterview(next); setError(undefined); }}
             message={message} onMessage={(next) => { setMessages({ ...messages, [status]: next }); setError(undefined); }} />

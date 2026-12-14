@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/layout/back-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,6 +16,8 @@ import { vehiclesService } from "@/features/vehicles/services/vehicles.service";
 
 // Creates a driver in 3 steps plus the password pop-up; with `driver` it edits the profile instead.
 export function DriverWizard({ driver }: { driver?: Driver }) {
+  const searchParams = useSearchParams();
+  const fromApplicationId = driver ? null : searchParams.get("fromApplication");
   const me = useAuthStore((state) => state.user);
   const selectedCountry = useCountrySelectionStore((state) => state.selectedCode);
   const countries = useFetch(countriesService.list);
@@ -34,7 +37,7 @@ export function DriverWizard({ driver }: { driver?: Driver }) {
         <Skeleton className="h-96 w-full" />
       ) : (
         // The form is built only once the lists are loaded, so stored phone numbers can be split into code and number.
-        <DriverWizardForm driver={driver} countries={countries.data} centers={centers.data ?? []} vehicles={vehicles.data?.items ?? []} />
+        <DriverWizardForm driver={driver} countries={countries.data} centers={centers.data ?? []} vehicles={vehicles.data?.items ?? []} fromApplicationId={fromApplicationId} />
       )}
     </div>
   );

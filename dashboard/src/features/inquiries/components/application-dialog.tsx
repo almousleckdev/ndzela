@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, MessageCircle, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ExternalLink, MessageCircle, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
@@ -26,6 +27,7 @@ const FILES: { kind: ApplicationFileKind; label: string }[] = [
   { kind: "id", label: "Pièce d'identité" },
   { kind: "seeg-receipt", label: "Quittance SEEG" },
   { kind: "address-proof", label: "Casier judiciaire" },
+  { kind: "cv", label: "CV" },
 ];
 
 function Row({ label, value }: { label: string; value: string | null }) {
@@ -42,6 +44,7 @@ interface ApplicationDialogProps {
 // One application
 export function ApplicationDialog({ application, onClose, onSaved, onDeleted }: ApplicationDialogProps) {
   const { can } = usePermissions();
+  const router = useRouter();
   const { addToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -91,6 +94,9 @@ export function ApplicationDialog({ application, onClose, onSaved, onDeleted }: 
           <Badge variant={APPLICATION_STATUS_BADGE[application.status]}>{APPLICATION_STATUS_LABELS[application.status]}</Badge>
           <a href={whatsappLink(application.phone)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-green-700 hover:underline"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
         </div>
+        {application.status === "ACCEPTED" && can(PERMISSIONS.DRIVERS_CREATE) && (
+          <Button onClick={() => router.push(`/drivers/new?fromApplication=${application.id}`)}><UserPlus className="mr-2 h-4 w-4" /> Créer le chauffeur</Button>
+        )}
         <dl className="divide-y divide-slate-100">
           <Row label="Téléphone" value={application.phone} />
           <Row label="E-mail" value={application.email} />
@@ -106,7 +112,7 @@ export function ApplicationDialog({ application, onClose, onSaved, onDeleted }: 
         <div>
           <p className="mb-2 text-sm font-medium">Documents</p>
           <div className="flex flex-wrap gap-2">
-            {FILES.filter((file) => (file.kind !== "address-proof" || application.hasAddressProof) && (file.kind !== "seeg-receipt" || application.hasSeegReceipt)).map((file) => (
+            {FILES.filter((file) => (file.kind !== "address-proof" || application.hasAddressProof) && (file.kind !== "seeg-receipt" || application.hasSeegReceipt) && (file.kind !== "cv" || application.hasCv)).map((file) => (
               <Button key={file.kind} variant="outline" size="sm" onClick={() => open(file.kind)}><ExternalLink className="mr-2 h-3.5 w-3.5" />{file.label}</Button>
             ))}
           </div>

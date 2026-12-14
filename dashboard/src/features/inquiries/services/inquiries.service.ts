@@ -4,8 +4,9 @@ import { queryString } from "@/lib/api/query";
 import type { Application, ApplicationDecision, ApplicationFileKind, ApplicationStatus, ContactMessage, MessageStatus } from "@/features/inquiries/types";
 
 export const inquiriesService = {
-  applications: (status: ApplicationStatus | "", q: string, page: number, size: number) =>
-    apiClient<Page<Application>>(`/applications?${queryString({ status: status || undefined, q: q.trim() || undefined, page, size })}`),
+  applications: (status: ApplicationStatus, q: string, from: string | null, to: string | null, page: number, size: number) =>
+    apiClient<Page<Application>>(`/applications?${queryString({ status, q: q.trim() || undefined, from: from || undefined, to: to || undefined, page, size })}`),
+  application: (id: string) => apiClient<Application>(`/applications/${id}`),
   updateApplication: (id: string, decision: ApplicationDecision) => apiClient<Application>(`/applications/${id}/status`, { method: "POST", body: decision }),
   applicationCounts: () => apiClient<Record<ApplicationStatus, number>>("/applications/counts"),
   notifyCandidate: (id: string) => apiClient<Application>(`/applications/${id}/notify`, { method: "POST" }),

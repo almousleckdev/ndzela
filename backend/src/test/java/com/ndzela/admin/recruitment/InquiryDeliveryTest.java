@@ -144,7 +144,7 @@ class InquiryDeliveryTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.code").value("NO_DECISION_TO_SEND"));
         decide(id, ACCEPT);
 
-        decide(id, "{\"status\":\"CONTACTED\"}").andExpect(jsonPath("$.emailStatus").value("NONE"));
+        decide(id, "{\"status\":\"NEW\"}").andExpect(jsonPath("$.emailStatus").value("NONE"));
     }
 
     @Test

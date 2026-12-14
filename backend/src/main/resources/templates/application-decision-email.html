@@ -11,15 +11,18 @@
         <span th:style="'font-size: 24px; font-weight: bold; color: ' + ${color}" th:text="${brand}">NDZELA</span>
     </div>
     <p>Bonjour <span th:text="${name}">Candidat</span>,</p>
-    <th:block th:if="${accepted}">
-        <p>Bonne nouvelle : votre candidature a été retenue. Nous vous recevons pour un entretien le :</p>
+    <th:block th:if="${contacted}">
+        <p>Votre candidature a retenu notre attention. Nous vous recevons pour un entretien le :</p>
         <p style="font-size: 18px; font-weight: 600;" th:text="${when}">lundi 1 janvier 2026 à 10h00</p>
     </th:block>
-    <th:block th:unless="${accepted}">
+    <th:block th:if="${accepted}">
+        <p>Bonne nouvelle : à l&apos;issue de votre entretien, votre candidature est retenue. Bienvenue !</p>
+    </th:block>
+    <th:block th:unless="${contacted} or ${accepted}">
         <p>Après étude de votre dossier, nous ne pouvons pas donner suite à votre candidature pour le moment.</p>
     </th:block>
     <th:block th:if="${message != ''}">
-        <p style="font-weight: 600; margin-bottom: 4px;" th:text="${accepted} ? 'Informations pour votre entretien :' : 'Motif :'">Informations :</p>
+        <p style="font-weight: 600; margin-bottom: 4px;" th:text="${contacted} ? 'Informations pour votre entretien :' : (${accepted} ? 'Prochaines étapes :' : 'Motif :')">Informations :</p>
         <p style="background: #f5f7fa; padding: 12px 16px; border-radius: 8px; white-space: pre-line; margin-top: 0;" th:text="${message}">Message</p>
     </th:block>
     <div style="text-align: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid #eeeeee;">

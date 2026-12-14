@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BulkDelete } from "@/components/data-table/bulk-delete";
 import { DataTable } from "@/components/data-table/data-table";
+import { DateRangePicker } from "@/components/data-table/date-range-picker";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { PERMISSIONS } from "@/features/access/lib/permissions";
 import { SearchField } from "@/components/data-table/search-field";
@@ -20,9 +21,10 @@ import type { Application, ApplicationStatus } from "@/features/inquiries/types"
 
 // The driver applications received from the website, newest first.
 export function ApplicationsTab({ onChanged }: { onChanged: () => void }) {
-  const query = useTableQuery();
-  const status = (query.filters.status ?? "") as ApplicationStatus | "";
-  const list = useAsync(() => inquiriesService.applications(status, query.q, query.page, query.size), [status, query.q, query.page, query.size]);
+  const query = useTableQuery({ filters: { status: "NEW" } });
+  const status = (query.filters.status || "NEW") as ApplicationStatus;
+  const { range } = query;
+  const list = useAsync(() => inquiriesService.applications(status, query.q, range.from, range.to, query.page, query.size), [status, query.q, range.from, range.to, query.page, query.size]);
   const [opened, setOpened] = useState<Application | null>(null);
   const { can } = usePermissions();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -38,7 +40,7 @@ export function ApplicationsTab({ onChanged }: { onChanged: () => void }) {
       <StatusTabs value={status} counts={counts.data ?? null} onChange={(next) => { query.setFilter("status", next); setSelected(new Set()); }} />
       <Toolbar start={(
           <SearchField label="Rechercher une candidature" placeholder="Nom, e-mail ou téléphone" value={query.search} onChange={query.setSearch} />
-      )} />
+      )} end={<DateRangePicker value={range} onChange={query.setRange} />} />
       {can(PERMISSIONS.INQUIRIES_MANAGE) && (
         <BulkDelete items={list.data?.items ?? []} selected={selected} onSelectedChange={setSelected} idOf={(a) => a.id} nameOf={(a) => `${a.firstName} ${a.lastName}`}
           remove={(a) => inquiriesService.deleteApplication(a.id)} noun={{ one: "candidature", many: "candidatures" }} note="La suppression est définitive." onDone={refresh} />

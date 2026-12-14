@@ -15,10 +15,11 @@ const NOTES = {
 // The answer on file, what happened to its e-mail, and the ways to send it again
 export function DecisionSummary({ application, sending, onResend }: { application: Application; sending: boolean; onResend?: () => void }) {
   const { status, emailStatus } = application;
-  if (status !== "ACCEPTED" && status !== "REJECTED") return null;
+  if (status !== "CONTACTED" && status !== "ACCEPTED" && status !== "REJECTED") return null;
   const text = decisionText(application.firstName, status, application.interviewAt, application.candidateMessage ?? "");
+  const tone = status === "REJECTED" ? "border-red-200 bg-red-50/50" : status === "ACCEPTED" ? "border-emerald-200 bg-emerald-50/50" : "border-amber-200 bg-amber-50/50";
   return (
-    <div className={`space-y-2 rounded-lg border p-3 text-sm ${status === "ACCEPTED" ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/50"}`}>
+    <div className={`space-y-2 rounded-lg border p-3 text-sm ${tone}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium">Réponse au candidat</p>
         {emailStatus !== "NONE" && <EmailBadge status={emailStatus} />}

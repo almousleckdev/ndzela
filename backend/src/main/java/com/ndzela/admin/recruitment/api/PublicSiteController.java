@@ -39,7 +39,8 @@ public class PublicSiteController {
                       @RequestPart(value = "id", required = false) MultipartFile id,
                       @RequestPart(value = "addressProof", required = false) MultipartFile addressProof,
                       @RequestPart(value = "seegReceipt", required = false) MultipartFile seegReceipt,
+                      @RequestPart(value = "cv", required = false) MultipartFile cv,
                       HttpServletRequest http) {
-        submissions.submitApplication(request, new ApplicationUploads(photo, licence, id, addressProof, seegReceipt), http.getRemoteAddr());
+        submissions.submitApplication(request, new ApplicationUploads(photo, licence, id, addressProof, seegReceipt, cv), http.getRemoteAddr());
     }
 }

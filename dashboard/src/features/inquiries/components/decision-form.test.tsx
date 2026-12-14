@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 const application: Application = {
   id: "1", firstName: "Jean", lastName: "Mba", phone: "+24162000000", email: "jean@example.com", birthDate: null, city: null, address: null, licenceNumber: null, message: null,
-  hasAddressProof: false, hasSeegReceipt: false, drivingExperienceYears: 8, status: "NEW", staffNote: null, interviewAt: null, candidateMessage: null,
+  hasAddressProof: false, hasSeegReceipt: false, hasCv: false, drivingExperienceYears: 8, status: "NEW", staffNote: null, interviewAt: null, candidateMessage: null,
   notificationFailed: false, emailStatus: "NONE", emailedAt: null, reviewedBy: null, reviewedAt: null, createdAt: "2026-11-01T10:00:00Z",
 };
 
@@ -21,13 +21,13 @@ const show = (over: Partial<Application> = {}, onSave = vi.fn()) => {
 describe("DecisionForm", () => {
   it("never carries the interview details over to the refusal reason", () => {
     show();
-    choose("ACCEPTED");
+    choose("CONTACTED");
     write(/Informations pour l'entretien/, "Bureau de Louis, apportez votre permis.");
     choose("REJECTED");
 
     expect((screen.getByLabelText(/Motif du refus/) as HTMLTextAreaElement).value).toBe("");
 
-    choose("ACCEPTED");
+    choose("CONTACTED");
     expect((screen.getByLabelText(/Informations pour l'entretien/) as HTMLTextAreaElement).value).toBe("Bureau de Louis, apportez votre permis.");
   });
 

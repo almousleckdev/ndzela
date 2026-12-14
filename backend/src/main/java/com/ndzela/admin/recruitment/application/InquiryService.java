@@ -44,10 +44,13 @@ public class InquiryService {
     private final AuditService audit;
     private final ContactReplyRepository replies;
 
+    private static final OffsetDateTime DISTANT_PAST = OffsetDateTime.now().minusYears(100);
+    private static final OffsetDateTime DISTANT_FUTURE = OffsetDateTime.now().plusYears(100);
+
     @Transactional(readOnly = true)
-    public PageResponse<ApplicationResponse> listApplications(ApplicationStatus status, String q, int page, int size) {
+    public PageResponse<ApplicationResponse> listApplications(ApplicationStatus status, String q, OffsetDateTime from, OffsetDateTime to, int page, int size) {
         List<ApplicationStatus> statuses = status == null ? Arrays.asList(ApplicationStatus.values()) : List.of(status);
-        return PageResponse.from(applications.search(statuses, pattern(q), PageRequest.of(page, size)), ApplicationResponse::from);
+        return PageResponse.from(applications.search(statuses, pattern(q), from != null ? from : DISTANT_PAST, to != null ? to : DISTANT_FUTURE, PageRequest.of(page, size)), ApplicationResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +74,7 @@ public class InquiryService {
             case "id" -> application.getIdFile();
             case "address-proof" -> application.getAddressProofFile();
             case "seeg-receipt" -> application.getSeegReceiptFile();
+            case "cv" -> application.getCvFile();
             default -> throw new BusinessRuleViolationException("INVALID_FILE_KIND", "Unknown file kind.");
         };
         Resource resource = name == null ? null : storage.load(name);

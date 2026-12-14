@@ -2,13 +2,14 @@ import { Label } from "@/components/ui/label";
 import { FIELD } from "@/features/inquiries/components/field-styles";
 
 const COPY = {
-  ACCEPTED: { label: "Informations pour l'entretien (facultatif)", help: "Ajoutées à l'e-mail sous la date : adresse, personne à demander, documents à apporter.", placeholder: "Adresse : …\nÀ demander : …\nDocuments à apporter : permis original, pièce d'identité, …" },
+  CONTACTED: { label: "Informations pour l'entretien (facultatif)", help: "Ajoutées à l'e-mail sous la date : adresse, personne à demander, documents à apporter.", placeholder: "Adresse : …\nÀ demander : …\nDocuments à apporter : permis original, pièce d'identité, …" },
+  ACCEPTED: { label: "Message au candidat (facultatif)", help: "Ajouté à l'e-mail de bienvenue : prochaines étapes, date de prise de poste, documents à apporter.", placeholder: "Prochaine étape : signature du contrat le …" },
   REJECTED: { label: "Motif du refus (obligatoire)", help: "Le candidat lira ce motif tel quel dans l'e-mail.", placeholder: "Expliquez en une ou deux phrases pourquoi la candidature n'est pas retenue." },
 };
 const MAX = 500;
 
 interface DecisionFieldsProps {
-  status: "ACCEPTED" | "REJECTED";
+  status: "CONTACTED" | "ACCEPTED" | "REJECTED";
   interview: string;
   onInterview: (next: string) => void;
   message: string;
@@ -19,7 +20,7 @@ export function DecisionFields({ status, interview, onInterview, message, onMess
   const copy = COPY[status];
   return (
     <>
-      {status === "ACCEPTED" && (
+      {status === "CONTACTED" && (
         <div>
           <Label htmlFor="application-interview">Date et heure de l&apos;entretien (obligatoire)</Label>
           <input id="application-interview" type="datetime-local" value={interview} onChange={(event) => onInterview(event.target.value)} className={FIELD} />

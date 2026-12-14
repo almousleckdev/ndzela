@@ -76,6 +76,9 @@ public class DriverApplication extends TenantOwned {
     @Column(name = "seeg_receipt_file", updatable = false)
     private String seegReceiptFile;
 
+    @Column(name = "cv_file", updatable = false)
+    private String cvFile;
+
     @Column(name = "driving_experience_years", updatable = false)
     private Integer drivingExperienceYears;
 
