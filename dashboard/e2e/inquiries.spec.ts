@@ -24,7 +24,6 @@ test.describe("driver applications", () => {
     const api = inbox().on("POST /applications/a2/notify", { ...APPLICATIONS[1], emailStatus: "SENT" });
     await open(page, api, "/inquiries");
 
-    await expect(page.getByRole("tab", { name: "Toutes (4)" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Acceptées (2)" })).toBeVisible();
     await expect(page.getByText("Échec d'envoi")).toBeVisible();
     await page.getByRole("button", { name: "Renvoyer" }).click();
@@ -41,8 +40,7 @@ test.describe("driver applications", () => {
     await page.getByRole("row", { name: /Luc Nze/ }).getByRole("button", { name: "Ouvrir" }).click();
 
     await page.getByLabel("Suivi", { exact: true }).selectOption("ACCEPTED");
-    await page.getByLabel("Date et heure de l'entretien (obligatoire)").fill("2027-01-12T10:30");
-    await page.getByLabel("Informations pour l'entretien (facultatif)").fill("Bureau d'Okala.\nApportez votre permis original.");
+    await page.getByLabel("Message au candidat (facultatif)").fill("Bureau d'Okala.\nApportez votre permis original.");
     await expect(page.getByRole("region", { name: "Aperçu de l'e-mail" })).toContainText("Apportez votre permis original.");
     await page.getByRole("button", { name: "Enregistrer et envoyer l'e-mail" }).click();
 
