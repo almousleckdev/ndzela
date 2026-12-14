@@ -34,7 +34,7 @@ export const applicationSchema = z.object({
   drivingExperienceYears: z.string().min(1, "Indiquez vos années d'expérience.").refine((value) => Number.isInteger(Number(value)) && Number(value) >= MIN_EXPERIENCE, `Il faut au moins ${MIN_EXPERIENCE} ans d'expérience de conduite.`),
   city: z.string().trim().min(1, "Indiquez votre ville.").max(100),
   address: z.string().trim().min(1, "Indiquez votre adresse.").max(255),
-  licenceNumber: z.string().max(50),
+  licenceNumber: z.string().trim().min(1, "Indiquez votre numéro de permis.").max(50),
   message: z.string().trim().min(1, "Indiquez un message.").max(2000, "2000 caractères au maximum."),
   consent: z.boolean().refine(Boolean, "Vous devez accepter pour envoyer votre candidature."),
   website: z.string().max(200),

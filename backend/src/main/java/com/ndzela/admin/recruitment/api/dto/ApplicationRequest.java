@@ -21,6 +21,6 @@ public record ApplicationRequest(
         @NotNull @Min(0) @Max(60) Integer drivingExperienceYears,
         @NotBlank @Size(max = 100) String city,
         @NotBlank @Size(max = 255) String address,
-        @Size(max = 50) String licenceNumber,
+        @NotBlank @Size(max = 50) String licenceNumber,
         @NotBlank @Size(max = 2000) String message,
         @Size(max = 200) String website) {}

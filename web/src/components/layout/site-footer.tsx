@@ -6,6 +6,8 @@ import { Container } from "@/components/ui/container";
 import { Wordmark } from "@/components/ui/wordmark";
 import { RoadLine } from "@/components/ui/road-line";
 import { legalLinks, mapsHref, phoneHref, siteConfig, whatsappHref } from "@/config/site";
+import { OpenStatus } from "@/features/contact/components/open-status";
+import { GabonClock } from "@/features/contact/components/gabon-clock";
 
 export function SiteFooter() {
   const { contact } = siteConfig;
@@ -45,6 +47,10 @@ export function SiteFooter() {
               <div key={entry.label} className="flex justify-between gap-4"><dt>{entry.label}</dt><dd className="tabular-nums text-white">{entry.text}</dd></div>
             ))}
           </dl>
+          <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-sm">
+            <OpenStatus />
+            <GabonClock />
+          </div>
         </div>
       </Container>
 

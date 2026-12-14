@@ -90,7 +90,7 @@ export function ApplicationForm() {
 
       <Section title="Votre permis de conduire">
         <div className="grid gap-5 sm:grid-cols-2">
-          <InputField label="Numéro du permis" error={errors.licenceNumber?.message} {...register("licenceNumber")} />
+          <InputField label="Numéro du permis" required error={errors.licenceNumber?.message} {...register("licenceNumber")} />
           <InputField label="Années d'expérience de conduite" required type="number" inputMode="numeric" min={MIN_EXPERIENCE} max={40} placeholder="5" hint="5 ans minimum." error={errors.drivingExperienceYears?.message} {...register("drivingExperienceYears")} />
         </div>
       </Section>

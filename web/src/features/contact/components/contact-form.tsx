@@ -36,9 +36,9 @@ export function ContactForm() {
       <h2 className="font-display text-2xl font-bold">Écrivez-nous</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <InputField label="Nom" required autoComplete="name" error={errors.name?.message} {...register("name")} />
-        <InputField label="Téléphone" type="tel" autoComplete="tel" error={errors.phone?.message} {...register("phone")} />
+        <InputField label="Téléphone" required type="tel" autoComplete="tel" error={errors.phone?.message} {...register("phone")} />
       </div>
-      <InputField label="E-mail" type="email" autoComplete="email" hint="Pour que nous puissions vous répondre." error={errors.email?.message} {...register("email")} />
+      <InputField label="E-mail" required type="email" autoComplete="email" hint="Pour que nous puissions vous répondre." error={errors.email?.message} {...register("email")} />
       <InputField label="Objet" required error={errors.subject?.message} {...register("subject")} />
       <TextareaField label="Message" required error={errors.message?.message} {...register("message")} />
       {/* A trap for robots: people never see or fill it. */}

@@ -52,7 +52,7 @@ class RecruitmentApiTest extends AbstractIntegrationTest {
     }
 
     private static String message(String name) {
-        return "{\"name\":\"" + name + "\",\"email\":\"a@b.co\",\"subject\":\"Question\",\"message\":\"Bonjour\"}";
+        return "{\"name\":\"" + name + "\",\"email\":\"a@b.co\",\"phone\":\"+24162000000\",\"subject\":\"Question\",\"message\":\"Bonjour\"}";
     }
 
     @Test
@@ -110,7 +110,7 @@ class RecruitmentApiTest extends AbstractIntegrationTest {
 
     @Test
     void onlyCandidatesFrom30To55YearsOldWithFiveYearsOfDrivingAreAccepted() throws Exception {
-        String base = "{\"firstName\":\"Jean\",\"lastName\":\"Mba\",\"phone\":\"+241 62 00 00 00\",\"email\":\"jean@example.com\",\"city\":\"Libreville\",\"address\":\"Quartier Sablière\",\"message\":\"Je suis motivé.\",\"birthDate\":\"%s\",\"drivingExperienceYears\":%d}";
+        String base = "{\"firstName\":\"Jean\",\"lastName\":\"Mba\",\"phone\":\"+241 62 00 00 00\",\"email\":\"jean@example.com\",\"city\":\"Libreville\",\"address\":\"Quartier Sablière\",\"licenceNumber\":\"L-123\",\"message\":\"Je suis motivé.\",\"birthDate\":\"%s\",\"drivingExperienceYears\":%d}";
         java.time.LocalDate today = java.time.LocalDate.now();
         apply(base.formatted(today.minusYears(29).minusDays(1), 10), true).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AGE_NOT_ELIGIBLE"));
         apply(base.formatted(today.minusYears(56), 10), true).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AGE_NOT_ELIGIBLE"));
@@ -130,7 +130,7 @@ class RecruitmentApiTest extends AbstractIntegrationTest {
     @Test
     void aContactMessageIsSavedAndARobotIsIgnored() throws Exception {
         contact(message("Awa")).andExpect(status().isAccepted());
-        contact("{\"name\":\"Bot\",\"subject\":\"Hi\",\"message\":\"Buy\",\"website\":\"http://spam\"}").andExpect(status().isAccepted());
+        contact("{\"name\":\"Bot\",\"email\":\"bot@example.com\",\"phone\":\"+24162000000\",\"subject\":\"Hi\",\"message\":\"Buy\",\"website\":\"http://spam\"}").andExpect(status().isAccepted());
         contact("{\"name\":\"\",\"subject\":\"Hi\",\"message\":\"x\"}").andExpect(status().isBadRequest());
         assertEquals(1, jdbc.queryForObject("select count(*) from contact_messages", Integer.class));
 
@@ -162,7 +162,9 @@ class RecruitmentApiTest extends AbstractIntegrationTest {
 
     @Test
     void aMessageWithNoEmailCannotBeRepliedToByEmail() throws Exception {
-        contact("{\"name\":\"Awa\",\"phone\":\"+241620000000\",\"subject\":\"Question\",\"message\":\"Bonjour\"}").andExpect(status().isAccepted());
+        // A legacy row from before the e-mail was required on the public form; the public endpoint can no longer create one.
+        jdbc.update("insert into contact_messages (id, country_id, name, phone, subject, message, status) "
+                + "select gen_random_uuid(), id, 'Awa', '+241620000000', 'Question', 'Bonjour', 'NEW' from countries where code = 'GA'");
         String body = mvc.perform(get("/api/v1/contact-messages").header("Authorization", bearer(manager))).andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(body, "$.items[0].id");
 
