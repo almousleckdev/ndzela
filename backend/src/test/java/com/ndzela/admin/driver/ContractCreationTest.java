@@ -161,4 +161,15 @@ class ContractCreationTest extends AbstractContractTest {
         postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":200}", manager)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.billableDays").value(1048));
     }
+
+    // ADR-0034: staff may preview a later date they intend to move the start to right after creation;
+    // a day that has not started yet is never half-billed, whatever the time of day the preview runs at.
+    @Test
+    void theTermsArePreviewedWithAFutureStartDateAtTheFullFirstDayPrice() throws Exception {
+        String vehicle = newVehicle(manager);
+        String futureStart = OffsetDateTime.now(ZoneId.of("Africa/Libreville")).toLocalDate().plusDays(5).toString();
+
+        postJson("/api/v1/contracts/preview", "{\"vehicleId\":\"" + vehicle + "\",\"deposit\":250000,\"usedDays\":0,\"startDate\":\"" + futureStart + "\"}", manager)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.startDate").value(futureStart)).andExpect(jsonPath("$.totalPrice").value(23000L * 1248));
+    }
 }

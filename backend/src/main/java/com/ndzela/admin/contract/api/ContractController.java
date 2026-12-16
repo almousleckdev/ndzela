@@ -54,6 +54,6 @@ public class ContractController {
     @PostMapping("/preview")
     @PreAuthorize("hasAuthority('drivers:create')")
     public ContractTerms preview(@Valid @RequestBody ContractPreviewRequest request) {
-        return contracts.preview(request.vehicleId(), request.deposit(), request.usedDays(), request.dailyRent());
+        return contracts.preview(request.vehicleId(), request.deposit(), request.usedDays(), request.dailyRent(), request.startDate());
     }
 }

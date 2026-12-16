@@ -126,9 +126,24 @@ class ContractServiceTest {
         when(vehicleService.get(vehicleId)).thenReturn(vehicle(VehicleType.CAR));
 
         ContractTerms terms = TenantHolder.callAs(TenantContext.country(countryId),
-                () -> service.preview(vehicleId, new BigDecimal("250000"), 200, null, morning));
+                () -> service.preview(vehicleId, new BigDecimal("250000"), 200, null, null, morning));
 
         assertEquals(1048, terms.billableDays());
+    }
+
+    // ADR-0034: staff may preview the later date they intend to move the start to right after creation.
+    @Test
+    void previewWithAFutureStartDateUsesItInsteadOfTodayAndNeverHalvesItsFirstDay() {
+        when(countries.findById(countryId)).thenReturn(Optional.of(gabon()));
+        when(vehicleService.get(vehicleId)).thenReturn(vehicle(VehicleType.CAR));
+        Instant afternoon = Instant.parse("2026-01-05T14:00:00Z"); // after noon in Libreville
+        java.time.LocalDate futureStart = java.time.LocalDate.of(2026, 1, 10);
+
+        ContractTerms terms = TenantHolder.callAs(TenantContext.country(countryId),
+                () -> service.preview(vehicleId, new BigDecimal("250000"), 0, null, futureStart, afternoon));
+
+        assertEquals(futureStart, terms.startDate());
+        assertEquals(new BigDecimal("23000").multiply(BigDecimal.valueOf(1248)), terms.totalPrice());
     }
 
     // ADR-0059: a rent correction is forward-only, so it must remember the old rent and the day it changed.

@@ -49,13 +49,15 @@ public class ContractService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride) {
-        return preview(vehicleId, deposit, usedDays, dailyRentOverride, Instant.now());
+    public ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride, LocalDate startDateOverride) {
+        return preview(vehicleId, deposit, usedDays, dailyRentOverride, startDateOverride, Instant.now());
     }
 
     // Testable overload: the noon cutoff (ADR-0052) is decided from `now`, never read from the clock directly.
-    // dailyRentOverride: null previews with the vehicle's own rent.
-    ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride, Instant now) {
+    // dailyRentOverride: null previews with the vehicle's own rent. startDateOverride: null previews with
+    // today (what the contract would actually open with); a later date (ADR-0034) previews a full first
+    // day, since today's noon cutoff does not apply to a day that has not started yet.
+    ContractTerms preview(UUID vehicleId, BigDecimal deposit, int usedDays, BigDecimal dailyRentOverride, LocalDate startDateOverride, Instant now) {
         UUID countryId = TenantHolder.requireCountry();
         Country country = country(countryId);
         requireTemplate(country);
@@ -63,7 +65,10 @@ public class ContractService {
         var vehicle = vehicleService.get(vehicleId);
         ContractKind kind = ContractKinds.resolve(country.getCode(), vehicle.vehicleType());
         BigDecimal dailyRent = dailyRentOverride != null ? dailyRentOverride : vehicle.dailyRent();
-        return termsOf(kind, today(now, zone), dailyRent, deposit, afterNoon(now, zone), usedDays);
+        LocalDate today = today(now, zone);
+        LocalDate start = startDateOverride != null ? startDateOverride : today;
+        boolean startDayHalf = start.equals(today) && afterNoon(now, zone);
+        return termsOf(kind, start, dailyRent, deposit, startDayHalf, usedDays);
     }
 
     // The financial shape of the contract: Gabon's staff-entered fixed-term deposit, or Mali's open-ended,

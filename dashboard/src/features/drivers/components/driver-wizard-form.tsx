@@ -92,7 +92,7 @@ export function DriverWizardForm({ driver, countries, centers, vehicles, fromApp
   const selectedVehicle = vehicles?.find((candidate) => candidate.id === selectedVehicleId) ?? driver?.vehicle ?? null;
   const mayUpdateContract = Boolean(driver?.contract) && can(PERMISSIONS.CONTRACTS_UPDATE);
   const [updateContract, setUpdateContract] = useState(true);
-  const [startDate, setStartDate] = useState(driver?.contract?.startDate ?? "");
+  const [startDate, setStartDate] = useState(driver?.contract?.startDate ?? new Date().toISOString().slice(0, 10));
   const steps = driver && !mayUpdateContract ? STEPS.slice(0, 3) : STEPS;
   const isLastStep = step === steps.length - 1;
 
@@ -162,6 +162,16 @@ export function DriverWizardForm({ driver, countries, centers, vehicles, fromApp
     try {
       const values = form.getValues();
       const created = await driversService.create(toRequestBody(values, codes, { vehicleId: values.vehicleId, password }), uploads);
+      // The contract always opens on creation day; a later chosen start is applied right after (ADR-0034).
+      if (created.contract && startDate && startDate !== created.contract.startDate) {
+        try {
+          await driversService.changeContractStart(created.id, startDate);
+        } catch (error) {
+          addToast({ title: "Chauffeur créé", description: getErrorMessage(error, "La date de début n'a pas pu être changée."), type: "error" });
+          router.push(`/contracts/${created.contract.id}`);
+          return;
+        }
+      }
       addToast({ title: "Succès", description: "Chauffeur créé.", type: "success" });
       router.push(created.contract ? `/contracts/${created.contract.id}` : `/drivers/${created.id}`);
     } catch (error) {

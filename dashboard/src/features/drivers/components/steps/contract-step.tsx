@@ -83,6 +83,8 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
   }
 
   const dailyRentValue = watch("contract.dailyRent");
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const maxStartIso = (() => { const d = new Date(); d.setDate(d.getDate() + 90); return d.toISOString().slice(0, 10); })();
 
   return (
     <div className="space-y-6">
@@ -99,9 +101,11 @@ export function ContractStep({ form, vehicle, existing, updateExisting, onToggle
       {usedDays > 0 && (
         <p className="text-sm text-slate-600">Ce véhicule a déjà été utilisé {usedDays} jours ouvrés. Le nouveau contrat reprend automatiquement à partir du jour suivant.</p>
       )}
+      <FormField label="Date de début" type="date" min={todayIso} max={maxStartIso} value={startDate || todayIso} onChange={(event) => onStartDateChange?.(event.target.value)}
+        hint="Laissez sur aujourd'hui pour un contrat qui démarre dès la création, ou choisissez une date future (jusqu'à 90 jours) si le chauffeur ne prend le véhicule que plus tard." />
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Récapitulatif financier</h3>
-        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={usedDays} dailyRent={dailyRentValue.trim() === "" ? null : Number(dailyRentValue)} />
+        <ContractRecap vehicleId={watch("vehicleId")} deposit={watch("contract.deposit")} usedDays={usedDays} dailyRent={dailyRentValue.trim() === "" ? null : Number(dailyRentValue)} startDate={startDate || null} />
       </div>
       <p className="text-xs text-slate-500">Après la création du compte, le contrat en français s&apos;affiche pour impression.</p>
     </div>

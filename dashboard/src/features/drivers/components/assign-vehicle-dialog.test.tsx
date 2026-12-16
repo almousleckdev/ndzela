@@ -27,7 +27,7 @@ describe("AssignVehicleDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Affecter" }));
 
     await waitFor(() => expect(assignVehicle).toHaveBeenCalledWith("d1", "v1", expect.any(Number), null));
-    await waitFor(() => expect(preview).toHaveBeenCalledWith("v1", expect.any(Number), 200, null));
+    await waitFor(() => expect(preview).toHaveBeenCalledWith("v1", expect.any(Number), 200, null, null));
   });
 
   it("sends the typed daily rent override to assignVehicle", async () => {
