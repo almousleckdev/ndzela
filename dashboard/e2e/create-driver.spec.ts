@@ -42,7 +42,9 @@ async function next(page: Page) {
 
 test.describe("creating a driver", () => {
   test("goes through the four steps and sends the driver, the contract and the files together", async ({ page }) => {
-    const api = wizard().on("POST /drivers", { id: "driver-9", contract: { id: "contract-9" } });
+    // The wizard defaults the start-date field to today; matching it here means it is not moved after creation.
+    const today = new Date().toISOString().slice(0, 10);
+    const api = wizard().on("POST /drivers", { id: "driver-9", contract: { id: "contract-9", startDate: today } });
     await open(page, api, "/drivers/new");
 
     await expect(page.getByText("Étape 1 sur 4")).toBeVisible();
